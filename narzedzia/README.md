@@ -11,3 +11,6 @@ Logo i ikony (wybrane: kapsułka, wariant B – zielone tło):
 python3 narzedzia/ikony.py                    # ikony apki w ikony/
 python3 narzedzia/logo_warianty_kapsulki.py   # 5 wariantów kapsułki + podgląd (logo-propozycje/)
 python3 narzedzia/logo_propozycje.py          # 3 pierwsze propozycje + podgląd (logo-propozycje/)
+
+Zrzuty do Google Play (5 szt., 1080x1920, przykładowe dane i podpisy są w skrypcie; wynik w sklep/zrzuty/):
+node narzedzia/zrzuty_google_play.js
