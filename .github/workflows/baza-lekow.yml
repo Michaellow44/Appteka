@@ -1,0 +1,39 @@
+# Co tydzień (poniedziałek ok. 4:00 czasu polskiego) pobiera Rejestr Produktów Leczniczych,
+# przebudowuje leki.json i publikuje stronę, jeśli baza się zmieniła. Można też uruchomić ręcznie.
+name: Aktualizacja bazy leków
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  baza:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz rejestr
+        run: curl -sSfL --retry 3 -o /tmp/rpl.xml https://rejestrymedyczne.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml
+      - name: Zbuduj leki.json
+        run: python3 narzedzia/buduj_baze_lekow.py /tmp/rpl.xml leki.json
+      - name: Zapisz i opublikuj, jeśli są zmiany
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # sama zmiana daty "stan na" bez zmian w lekach nie jest publikowana
+          if git diff --quiet -- leki.json; then echo "Bez zmian"; exit 0; fi
+          python3 - <<'PY'
+          import json,subprocess
+          stary=json.loads(subprocess.check_output(['git','show','HEAD:leki.json']))
+          nowy=json.load(open('leki.json'))
+          if stary['p']==nowy['p'] and stary['o']==nowy['o']:
+              open('/tmp/tylko_data','w').write('1')
+          PY
+          if [ -f /tmp/tylko_data ]; then echo "Zmieniła się tylko data – pomijam"; git checkout leki.json; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add leki.json
+          git commit -m "Aktualizacja bazy leków $(date +%F)"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
