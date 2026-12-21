@@ -58,6 +58,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .scan .ov{position:absolute;left:12%;right:12%;top:30%;aspect-ratio:1.4;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0006;pointer-events:none}
 .scan .bt{display:flex;gap:8px;padding:12px;justify-content:center;flex-wrap:wrap;background:#000}
 .scan p{position:absolute;top:12px;left:0;right:0;text-align:center;color:#fff;margin:0;padding:0 16px}
+.btn.yes{color:#fff;background:var(--ok);border-color:var(--ok);min-width:44px}.btn.no{color:var(--acc);min-width:44px}
 .rxh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:none;padding:8px 14px;min-height:40px;font-weight:600}
@@ -234,21 +235,31 @@ const rAct=r=>!r.do||diff(today(),r.do)>=0;
 // pozycje danego leku do wykupienia na aktywnych receptach, najpierw ta, która wcześniej wygasa
 const rsFor=mid=>S.recepty.filter(rAct).map(r=>{const z=r.poz.find(z=>z.med===mid);return z&&z.ile>z.wyk?{r,z,left:z.ile-z.wyk}:null}).filter(Boolean).sort((a,b)=>(a.r.do||'9')<(b.r.do||'9')?-1:1);
 let er=null,rxBack=null;const rOpen=new Set();
-const readRx=()=>{er.nazwa=$('r_n').value.trim()||'Recepta';er.wyst=$('r_w').value;er.do=$('r_d').value;
-  er.poz=[...document.querySelectorAll('[data-ri]')].map(i=>{const id=i.dataset.ri,w=document.querySelector(`[data-rw="${id}"]`);return{med:id,ile:Math.round(num(i.value)),wyk:Math.round(num(w.value))}}).filter(z=>z.ile>0)};
+const syncRx=()=>{er.nazwa=$('r_n').value.trim()||'Recepta';er.wyst=$('r_w').value;er.do=$('r_d').value;
+  er.poz=er.poz.map(z=>{const i=document.querySelector(`[data-ri="${z.med}"]`),w=document.querySelector(`[data-rw="${z.med}"]`);return i?{med:z.med,ile:Math.round(num(i.value)),wyk:Math.round(num(w.value))}:z})};
+const readRx=()=>{syncRx();er.poz=er.poz.filter(z=>z.ile>0)};
+// lista leków w oknie recepty: na recepcie (liczby) / proponowane (✓ / ✗) / pozostałe (rozwijane)
+function rxBody(){
+  const on=new Set(er.poz.map(z=>z.med)),odrz=er._odrz||=[];
+  const prop=S.meds.filter(m=>m.rx&&!on.has(m.id)&&!odrz.includes(m.id)),rest=S.meds.filter(m=>!on.has(m.id)&&!prop.includes(m));
+  const nm=m=>`<div><b>${esc(m.nazwa)}</b> <span class="mut">${esc(mc(m))}</span></div>`;
+  const yn=m=>`<div class="row" style="flex-wrap:nowrap"><button type="button" class="btn s yes" data-f="rxyes" data-id="${m.id}" aria-label="Dodaj ${esc(m.nazwa)}">✓</button>${odrz.includes(m.id)||!m.rx?'':`<button type="button" class="btn s no" data-f="rxno" data-id="${m.id}" aria-label="Pomiń ${esc(m.nazwa)}">✗</button>`}</div>`;
+  $('rxb').innerHTML=`<label>Na tej recepcie (ile opakowań przepisano / ile już wykupiono)</label>
+  ${er.poz.length?er.poz.map(z=>{const m=find(z.med);if(!m)return'';return `<div class="dose" style="padding:8px 12px">${nm(m)}<div class="row" style="flex-wrap:nowrap"><input data-ri="${m.id}" inputmode="numeric" style="width:56px" value="${z.ile||''}" placeholder="0" aria-label="przepisano"><span>/</span><input data-rw="${m.id}" inputmode="numeric" style="width:56px" value="${z.wyk||''}" placeholder="0" aria-label="wykupiono"><button type="button" class="btn s no" data-f="rxdel" data-id="${m.id}" aria-label="Usuń z recepty">✗</button></div></div>`}).join(''):'<p class="mut">Jeszcze nic. Zatwierdź lek z propozycji poniżej albo dodaj nowy.</p>'}
+  ${prop.length?`<label style="margin-top:16px">Czy te leki są na tej recepcie?</label>${prop.map(m=>`<div class="dose" style="padding:8px 12px">${nm(m)}${yn(m)}</div>`).join('')}`:''}
+  ${rest.length?`<details style="margin-top:8px"><summary>Dodaj lek z listy (${rest.length})</summary>${rest.map(m=>`<div class="dose" style="padding:8px 12px">${nm(m)}${yn(m)}</div>`).join('')}</details>`:''}`;
+}
 const next=m=>{if(rxBack&&m&&!rxBack.poz.some(z=>z.med===m.id))rxBack.poz.push({med:m.id,ile:1,wyk:0});if(pending.length){openForm(pending.shift(),true);toast(`Nieznany kod. Zostało do uzupełnienia: ${pending.length}`)}else backToRx()};
 const backToRx=m=>{if(!rxBack)return;const r=rxBack;rxBack=null;if(m&&!r.poz.some(z=>z.med===m.id))r.poz.push({med:m.id,ile:1,wyk:0});openRx(r,r._new)};
 function openRx(r,isNew){er=structuredClone(r);er._new=isNew;
-  const ms=[...S.meds].sort((a,b)=>(b.rx-a.rx));
   $('frm').innerHTML=`<div class="dl"><h2>${isNew?'Nowa recepta':'Edytuj receptę'}</h2>
   <label for="r_n">Nazwa</label><input id="r_n" value="${esc(er.nazwa)}">
   <div class="g2"><div><label for="r_w">Wystawiona</label><input type="date" id="r_w" value="${esc(er.wyst)}"></div><div><label for="r_d">Ważna do</label><input type="date" id="r_d" value="${esc(er.do)}"></div></div>
   <p class="mut">Zwykła recepta jest ważna 30 dni. Antybiotyk 7 dni. Przy dawkowaniu na dłużej (do 365 dni) wykupujesz ją w częściach.</p>
-  <label>Leki na recepcie (ile opakowań przepisano / ile już wykupiono)</label>
-  ${ms.length?ms.map(m=>{const z=er.poz.find(z=>z.med===m.id)||{ile:0,wyk:0};return `<div class="dose" style="padding:8px 12px"><div><b>${esc(m.nazwa)}</b> <span class="mut">${esc(mc(m))}</span></div><div class="row" style="flex-wrap:nowrap"><input data-ri="${m.id}" inputmode="numeric" style="width:60px" value="${z.ile||''}" placeholder="0" aria-label="przepisano"><span>/</span><input data-rw="${m.id}" inputmode="numeric" style="width:60px" value="${z.wyk||''}" placeholder="0" aria-label="wykupiono"></div></div>`}).join(''):'<p class="mut">Nie masz jeszcze leków. Dodaj je poniżej.</p>'}
+  <div id="rxb"></div>
   <div class="row" style="margin-top:10px"><button type="button" class="btn" data-f="rxadd">+ Dodaj lek</button><button type="button" class="btn" data-f="rxscan">Skanuj pudełko</button></div>
   </div><div class="foot">${isNew?'':'<button type="button" class="btn" data-f="rdel" style="margin-right:auto;color:var(--acc)">Usuń</button>'}<button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="rok">Zapisz</button></div>`;
-  $('dlg').showModal()}
+  rxBody();$('dlg').showModal()}
 
 // ---------- formularz leku ----------
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -426,7 +437,7 @@ const A={
  plus0:id=>{if($('dlg').open)$('dlg').close();const m=find(id),c=calc(m);m.stan=String(c.left+(num(m.op)||0));m.stanData=today();persist();toast('Dodano opakowanie')},
  setstan:id=>{const m=find(id);A.edit(id);setTimeout(()=>{$('f_stan').focus();$('f_stan').select()},50)},
  rxmam:id=>{find(id).rxStan='mam';persist()},rxbrak:id=>{find(id).rxStan='brak';persist()},
- rnew:()=>openRx({id:'r'+uid(),nazwa:'Recepta '+(S.recepty.length+1),wyst:today(),do:addD(today(),30),poz:S.meds.filter(m=>m.rx).map(m=>({med:m.id,ile:1,wyk:0}))},true),
+ rnew:()=>openRx({id:'r'+uid(),nazwa:'Recepta '+(S.recepty.length+1),wyst:today(),do:addD(today(),30),poz:[]},true),
  rshow:id=>{rOpen.has(id)?rOpen.delete(id):rOpen.add(id);render()},
  redit:id=>openRx(S.recepty.find(r=>r.id===id),false),
  rbuy:k=>{if($('dlg').open)$('dlg').close();const[rid,mid]=k.split('|'),r=S.recepty.find(r=>r.id===rid),z=r.poz.find(z=>z.med===mid),m=find(mid);z.wyk++;
@@ -442,6 +453,9 @@ const F={
  bok:()=>{const sel=new Set([...document.querySelectorAll('[data-bg]:checked')].map(i=>i.dataset.bg));
   B.filter(b=>b.known&&sel.has(b.g)).forEach(b=>{const m={...blank(),...b.d,kod:b.g,stanData:today(),plan:{...blank().plan,r:'0'}};if(rxBack){m.rx=true;m.rxStan='brak';rxBack.poz.push({med:m.id,ile:1,wyk:0})}S.meds.push(m)});
   pending=B.filter(b=>!b.known).map(b=>({...blank(),typ:'s',kod:b.g,rx:!!rxBack}));B=null;$('dlg').close();persist();toast('Dodano');next()},
+ rxyes:id=>{syncRx();er.poz.push({med:id,ile:1,wyk:0});rxBody()},
+ rxno:id=>{syncRx();(er._odrz||=[]).push(id);rxBody()},
+ rxdel:id=>{syncRx();er.poz=er.poz.filter(z=>z.med!==id);rxBody()},
  rxadd:()=>{readRx();rxBack=er;$('dlg').close();openForm({...blank(),rx:true,rxStan:'brak'},true)},
  rxscan:()=>{readRx();rxBack=er;$('dlg').close();live().catch(()=>$('cam').click())},
  photo:()=>{$('dlg').close();$('cam').click()},manual:manualCode,
@@ -452,14 +466,14 @@ const F={
   if(m.kod&&!(DB?.idx.get(m.kod)))myCodes[m.kod]={typ:m.typ,nazwa:m.nazwa,moc:m.moc,jedn:m.jedn,op:m.op,rx:m.rx,plan:m.plan,uwagi:m.uwagi};save(CODES,myCodes);
   $('dlg').close();if(rxBack)m.rx=true;persist();toast('Zapisano');next(m)},
  rok:()=>{readRx();
-  const{_new,...r}=er;const i=S.recepty.findIndex(x=>x.id===r.id);if(i<0)S.recepty.push(r);else S.recepty[i]=r;$('dlg').close();persist();toast('Zapisano receptę')},
+  const{_new,_odrz,...r}=er;const i=S.recepty.findIndex(x=>x.id===r.id);if(i<0)S.recepty.push(r);else S.recepty[i]=r;$('dlg').close();persist();toast('Zapisano receptę')},
  rdel:()=>{const b=document.querySelector('[data-f=rdel]');if(b.dataset.sure){S.recepty=S.recepty.filter(r=>r.id!==er.id);$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
  impok:()=>{try{const d=JSON.parse($('impt').value);if(!Array.isArray(d.S?.meds))throw 0;S=d.S;S.recepty??=[];myCodes=d.myCodes||{};save(CODES,myCodes);$('dlg').close();persist();toast('Wczytano')}catch{toast('To nie wygląda na kopię z Appteki')}}
 };
 document.addEventListener('click',e=>{
   const n=e.target.closest('nav button');if(n){rxBack=null;pending=[];view=n.dataset.v;day=today();history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
   const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.id);return}
-  const f=e.target.closest('[data-f]');if(f&&F[f.dataset.f]){F[f.dataset.f]();return}
+  const f=e.target.closest('[data-f]');if(f&&F[f.dataset.f]){F[f.dataset.f](f.dataset.id);return}
   const t=e.target.closest('[data-t]');if(t){ed.typ=t.dataset.t;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   const h=e.target.closest('[data-hit]');if(h){const i=+h.dataset.hit,o=DB.o.find(o=>o[1]===i);const p=o?fromPack(o):{nazwa:DB.p[i][0],moc:DB.p[i][1]};
     $('f_nazwa').value=p.nazwa;$('f_moc').value=p.moc||'';if(p.op){$('f_op').value=p.op;if(!$('f_stan').value)$('f_stan').value=p.op}if(p.jedn)$('f_jedn').value=p.jedn;$('f_rx').checked=!!p.rx;$('hits').innerHTML=''}
