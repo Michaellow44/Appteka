@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Appteka</title>
+<meta name="claude:search" content="Appteka to apteczka w telefonie: lista leków i suplementów z planem dawkowania rano, w południe i wieczorem. Liczy, do kiedy starczy zapasu, przypomina o wykupieniu leku i wizycie, prowadzi listę leków z recepty. Leki można dodać skanem kodu z pudełka.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b2a3a">
+<link rel="icon" href="ikony/ikona-192.png">
+<link rel="apple-touch-icon" href="ikony/ikona-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1f2a);--ink:light-dark(#0b2a3a,#e8f1f5);--soft:light-dark(#5a7180,#9db3c0);--line:light-dark(#dde6eb,#21404f);--card:light-dark(#f3f7f9,#122c3a);--hd:#0b2a3a;--hdink:#ffffff;--acc:#e8453c;--ok:#1f8a5b;--warn:#c77700}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+header{background:var(--hd);color:var(--hdink);padding:18px 16px 20px}
+header .in,main{max-width:720px;margin:0 auto}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;display:flex;align-items:center;gap:10px}
+h1 svg{flex:none}
+.sub{opacity:.8;margin:6px 0 0;font-size:15px}
+.alerts{margin-top:14px;display:grid;gap:8px}
+.al{background:#ffffff14;border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:15px}
+.al.w{border-color:#f0a030}
+main{padding:16px}
+h2{font-size:22px;margin:8px 0 12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--hd);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:5}
+nav button{background:none;border:0;color:#ffffffa0;font:600 13px Manrope,sans-serif;padding:10px 0 12px;min-height:60px;display:grid;justify-items:center;gap:2px}
+nav button[aria-current=true]{color:#fff;box-shadow:inset 0 3px 0 var(--acc)}
+nav svg{width:24px;height:24px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.s{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0;font-size:18px}
+.mut{color:var(--soft);font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.w{background:var(--warn)}.bar i.a{background:var(--acc)}
+.slot{margin-bottom:18px}
+.slot h3{font-size:15px;color:var(--soft);margin:0 0 6px;font-weight:600}
+.dose{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;background:var(--card);border-radius:12px;margin-bottom:6px;align-items:center}
+.dose b{font-size:17px}
+.dose .btn{flex:none;white-space:nowrap}
+.qty{font-weight:800;font-size:18px;white-space:nowrap}
+.dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.dnav strong{font-size:18px;text-align:center}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:20px;background:var(--line);margin-left:6px;vertical-align:middle;font-weight:600}
+.pill.rx{background:var(--hd);color:#fff}
+.scan{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+.scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+.scan .ov{position:absolute;left:12%;right:12%;top:30%;aspect-ratio:1.4;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+.scan .bt{display:flex;gap:8px;padding:12px;justify-content:center;flex-wrap:wrap;background:#000}
+.scan p{position:absolute;top:12px;left:0;right:0;text-align:center;color:#fff;margin:0;padding:0 16px}
+.rxh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ok);color:#fff}
+.seg button.no[aria-pressed=true]{background:var(--acc)}
+dialog{border:0;border-radius:16px;padding:0;width:min(600px,96vw);max-height:92vh;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dl{padding:16px;overflow:auto}
+.dl h2{margin-top:0}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3 label,.g2 label{margin-top:4px}
+.foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg);flex-wrap:wrap}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:12px 0 4px}
+.chk input{width:22px;height:22px;min-height:0}
+.wd{display:flex;gap:4px;flex-wrap:wrap}
+.wd label{margin:0;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.wd input{position:absolute;opacity:0;width:1px;height:1px}
+.wd label:has(input:checked){background:var(--hd);color:#fff;border-color:var(--hd)}
+.hit{padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--card);width:100%;text-align:left}
+.empty{text-align:center;padding:36px 12px;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);margin-top:24px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:9;display:none;max-width:90vw}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:no-preference){.card,.dose{transition:background .2s}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#e8453c"/><path d="M14 7h6v7h7v6h-7v7h-6v-7H7v-6h7z" fill="#fff"/></svg>Appteka</h1>
+<p class="sub" id="hsub">Twoje leki i suplementy</p>
+<div class="alerts" id="alerts"></div>
+</div></header>
+
+<main id="main"></main>
+
+<nav>
+<button data-v="dzis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Plan</button>
+<button data-v="leki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg>Leki</button>
+<button data-v="recepta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h4"/></svg>Recepta</button>
+<button data-v="ustaw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Przypomn.</button>
+</nav>
+
+<dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
+<input type="file" id="cam" accept="image/*" capture="environment" multiple hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+// ---------- dane ----------
+const KEY='appteka.v1', CODES='appteka.kody.v1';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Nie udało się zapisać na tym urządzeniu')}};
+let S=load(KEY,{meds:[]});S.recepty??=[];
+let myCodes=load(CODES,{});
+const persist=()=>{save(KEY,S);render();syncAlerts?.()};
+
+// ---------- daty (lokalne) ----------
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ds(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const DN=['nd','pn','wt','śr','cz','pt','sb'];
+const fmt=s=>pd(s).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'long'});
+const fmtY=s=>pd(s).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const mc=m=>{const x=(m.moc||'').trim();return x&&!(m.nazwa||'').toLowerCase().replace(/\s/g,'').includes(x.toLowerCase().replace(/\s/g,''))?x:''};
+const nf=n=>{const r=Math.round(n*100)/100;const w=Math.floor(r),f=r-w;const fr=f===.5?'½':f===.25?'¼':f===.75?'¾':'';return fr?(w?w+fr:fr):String(r).replace('.',',')};
+
+// ---------- logika planu ----------
+const SLOTS=[['r','Rano'],['p','Południe'],['w','Wieczór']];
+const isDay=(m,d)=>{const p=m.plan;if(diff(p.start,d)<0)return false;
+  if(p.tryb==='n')return diff(p.start,d)%Math.max(1,p.co)===0;
+  if(p.tryb==='w')return p.dni.includes(pd(d).getDay());return true};
+const dayUse=m=>SLOTS.reduce((a,[k])=>a+num(m.plan[k]),0);
+// stan zapasu: ile zostało dziś rano i do kiedy starczy (liczone tylko z planu)
+function calc(m){
+  const per=dayUse(m),t=today();let s=num(m.stan),d=m.stanData;
+  for(;diff(d,t)>0;d=addD(d,1))if(isDay(m,d))s-=per;
+  const left=Math.max(0,s);
+  if(per<=0)return{left,koniec:null};
+  let x=s,dd=t,last=addD(t,-1),i=0;
+  while(i++<2000){if(isDay(m,dd)){if(x+1e-9<per)break;x-=per}last=dd;dd=addD(dd,1)}
+  return{left,koniec:i>=2000?null:last,dni:diff(t,last)+1};
+}
+const alertsFor=m=>{
+  const c=calc(m),out=[],t=today();
+  if(c.koniec){
+    if(m.pk?.on&&diff(t,addD(c.koniec,-m.pk.dni))<=0)out.push({t:'w',txt:`Wykup ${m.nazwa}: zapas do ${fmt(c.koniec)}`});
+    if(m.pw?.on&&!m.pw.data&&diff(t,addD(c.koniec,-m.pw.dni))<=0)out.push({t:'a',txt:`Umów wizytę po receptę na ${m.nazwa}`});
+  }
+  if(m.pw?.on&&m.pw.data&&diff(t,m.pw.data)>=0&&diff(t,m.pw.data)<=3)out.push({t:'a',txt:`Wizyta (${m.nazwa}): ${fmt(m.pw.data)}`});
+  return out};
+
+// ---------- widoki ----------
+let view=location.hash.slice(1)||'dzis',day=today();
+const $=i=>document.getElementById(i);
+function render(){
+  if(!['dzis','leki','recepta','ustaw'].includes(view))view='dzis';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+  const al=[...S.meds.flatMap(alertsFor),...S.recepty.flatMap(r=>{const z=rLeft(r),d=r.do?diff(today(),r.do):99;return z>0&&d>=0&&d<=7?[{t:'w',txt:`${r.nazwa}: zostało ${z} op. do wykupienia, ważna do ${fmt(r.do)}`}]:[]})];
+  $('alerts').innerHTML=al.map(a=>`<div class="al ${a.t}">${esc(a.txt)}</div>`).join('');
+  $('hsub').textContent=S.meds.length?`${S.meds.length} na liście · ${al.length?al.length+' do zrobienia':'wszystko w porządku'}`:'Twoje leki i suplementy';
+  $('main').innerHTML=V[view]();
+}
+const V={
+ dzis(){
+  const ms=S.meds.filter(m=>dayUse(m)>0&&isDay(m,day));
+  const h=SLOTS.map(([k,n])=>{const l=ms.filter(m=>num(m.plan[k])>0);return l.length?`<div class="slot"><h3>${n}</h3>${l.map(m=>`<div class="dose"><div><b>${esc(m.nazwa)}</b>${mc(m)?` <span class="mut">${esc(mc(m))}</span>`:''}${m.uwagi?`<div class="mut">${esc(m.uwagi)}</div>`:''}</div><span class="qty">${nf(num(m.plan[k]))} ${esc(m.jedn)}</span></div>`).join('')}</div>`:''}).join('');
+  return `<div class="dnav"><button class="btn s" data-a="dprev" aria-label="Poprzedni dzień">‹</button><strong>${day===today()?'Dziś, ':''}${fmt(day)}</strong><button class="btn s" data-a="dnext" aria-label="Następny dzień">›</button></div>
+  ${h||`<div class="empty">${S.meds.length?'Tego dnia nic do wzięcia.':'Dodaj pierwszy lek, a tu pojawi się plan na każdy dzień.'}</div>`}
+  ${day!==today()?'<button class="btn" data-a="dtoday">Wróć do dziś</button>':''}
+  <div class="row" style="margin-top:12px"><button class="btn p" data-a="add">+ Dodaj lek</button><button class="btn" data-a="scan">Skanuj pudełko</button></div>`},
+ leki(){
+  const l=[...S.meds].sort((a,b)=>(calc(a).koniec||'9')<(calc(b).koniec||'9')?-1:1);
+  return `<div class="row" style="justify-content:space-between"><h2>Leki i suplementy</h2></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn p" data-a="add">+ Dodaj</button><button class="btn" data-a="scan">Skanuj pudełko</button></div>
+  ${l.length?l.map(card).join(''):'<div class="empty">Pusto. Dodaj lek ręcznie albo zeskanuj kod z pudełka.</div>'}`},
+ recepta(){
+  const l=S.meds.filter(m=>m.rx);
+  const brak=l.filter(m=>m.rxStan!=='mam').length;
+  // aktywne recepty: najbliższa data ważności na górze; zakończone i wygasłe do archiwum
+  const rs=[...S.recepty].sort((a,b)=>(a.do||'9')<(b.do||'9')?-1:1),isArch=r=>!rAct(r)||(rTot(r)>0&&rLeft(r)===0);
+  const sum=S.meds.map(m=>{const P=rsFor(m.id);return P.length?{m,P,left:P.reduce((a,x)=>a+x.left,0)}:null}).filter(Boolean);
+  const SUM=sum.length?`<h2>Do wykupienia</h2>${sum.map(({m,P,left})=>`<div class="dose"><div><b>${esc(m.nazwa)}</b> <span class="mut">${esc(mc(m))}</span><div class="mut">${left} op. na ${P.length} ${P.length===1?'recepcie':'receptach'} · najpierw: ${esc(P[0].r.nazwa)}${P[0].r.do?' (do '+fmt(P[0].r.do)+')':''}</div></div><button class="btn s p" data-a="rbuy" data-id="${P[0].r.id}|${m.id}">+1 wykupione</button></div>`).join('')}`:'';
+  const card=r=>{const T=rTot(r),W=rWyk(r),pct=T?W/T*100:0,act=rAct(r);
+   return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(r.nazwa)}</h3><div class="row"><button class="btn s" data-a="rshow" data-id="${r.id}" aria-expanded="${rOpen.has(r.id)}">${rOpen.has(r.id)?'Zwiń':'Szczegóły'}</button><button class="btn s" data-a="redit" data-id="${r.id}">Edytuj</button></div></div>
+   <div class="mut">${r.wyst?'wystawiona '+fmtY(r.wyst):''}${r.do?` · ${act?'ważna do':'wygasła'} ${fmtY(r.do)}`:''}</div>
+   ${T?'':`<p class="mut">Brak leków na tej recepcie. <button class="btn s" data-a="redit" data-id="${r.id}">Dodaj leki</button></p>`}${T?`<div class="bar" style="height:12px"><i style="width:${pct}%"></i></div>
+   <div><b>Wykupiono ${W} z ${T} opak.</b> · zostało <b style="color:${T-W?'var(--acc)':'var(--ok)'}">${T-W}</b></div>`:''}
+   ${rOpen.has(r.id)?r.poz.map(z=>{const m=find(z.med);if(!m)return'';const left=z.ile-z.wyk;return `<div class="dose" style="margin-top:8px;background:var(--bg)"><div><b>${esc(m.nazwa)}</b> <span class="mut">${esc(mc(m))}</span><div class="mut">wykupiono ${z.wyk} z ${z.ile}${left?`, zostało ${left}`:' · komplet'}</div></div>${left&&act?`<button class="btn s p" data-a="rbuy" data-id="${r.id}|${z.med}">+1 wykupione</button>`:''}</div>`}).join(''):''}</div>`};
+  const act=rs.filter(r=>!isArch(r)),arch=rs.filter(isArch);
+  return `${SUM}<h2${SUM?' style="margin-top:28px"':''}>Recepty</h2><p class="mut">Ile z każdej recepty już wykupiłeś i ile zostało. Najbliższa data ważności na górze.</p>
+  ${act.map(card).join('')||`<div class="empty">${arch.length?'Brak aktywnych recept.':'Brak recept. Dodaj receptę i wpisz, ile opakowań każdego leku jest na niej.'}</div>`}
+  ${arch.length?`<details style="margin-bottom:14px"><summary>Archiwum (${arch.length})</summary>${arch.map(card).join('')}</details>`:''}
+  <button class="btn p" data-a="rnew">+ Nowa recepta</button>
+  <h2 style="margin-top:28px">Leki z recepty w domu</h2><p class="mut">Zaznacz, co masz, a czego brakuje. ${l.length?`Brakuje: <b>${brak}</b> z ${l.length}.`:''}</p>
+  ${l.length?l.map(m=>{const c=calc(m);return `<div class="card"><div class="rxh"><h3>${esc(m.nazwa)} <span class="mut">${esc(mc(m))}</span></h3>
+   <div class="seg" role="group" aria-label="Stan"><button type="button" data-a="rxmam" data-id="${m.id}" aria-pressed="${m.rxStan==='mam'}">Jest</button><button type="button" class="no" data-a="rxbrak" data-id="${m.id}" aria-pressed="${m.rxStan!=='mam'}">Brak</button></div></div>
+   <div class="mut" style="margin-top:6px">${c.koniec?`Zapas do ${fmt(c.koniec)}`:'Bez planu dawkowania'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn s" data-a="edit" data-id="${m.id}">Edytuj</button></div></div>`}).join(''):'<div class="empty">Brak leków z recepty. Przy dodawaniu leku zaznacz „Na receptę”.</div>'}
+  ${l.length?`<button class="btn" data-a="copyrx">Kopiuj listę braków</button>`:''}`},
+ ustaw(){
+  const rows=S.meds.flatMap(m=>{const c=calc(m),r=[];
+   if(m.pk?.on&&c.koniec)r.push([m.nazwa,'Wykupić',addD(c.koniec,-m.pk.dni)]);
+   if(m.pw?.on)r.push([m.nazwa,'Umówić wizytę',m.pw.data||(c.koniec?addD(c.koniec,-m.pw.dni):null)]);
+   return r.filter(x=>x[2])}).sort((a,b)=>a[2]<b[2]?-1:1);
+  return `<h2>Przypomnienia</h2><p class="mut">Ustawiasz je przy każdym leku (Edytuj → Przypomnienia). Aplikacja pokazuje je na górze ekranu.${NOTIF?'':' Żeby telefon dzwonił, dodaj je do kalendarza.'}</p>
+  ${rows.length?rows.map(r=>`<div class="dose"><div><b>${esc(r[1])}</b><div class="mut">${esc(r[0])}</div></div><span>${fmt(r[2])}</span></div>`).join(''):'<div class="empty">Brak ustawionych przypomnień.</div>'}
+  ${rows.length?`<div class="row" style="margin-top:12px"><button class="btn p" data-a="ics" ${DL||!IN_ART?'':'hidden'} id="icsb">Dodaj do kalendarza telefonu</button></div>`:''}
+  ${NOTIF?`<div class="card" style="margin-top:16px"><h3>Powiadomienia na telefonie</h3><p class="mut">${Notification.permission==='granted'?'Włączone. Telefon przypomni Ci w dniu przypomnienia.':'Telefon pokaże przypomnienie, nawet gdy apka jest zamknięta (zwykle raz lub dwa razy dziennie).'}</p>${Notification.permission==='granted'?'':'<button class="btn p" data-a="notif">Włącz powiadomienia</button>'}</div>`:''}
+  <details><summary>Kopia zapasowa danych</summary><p class="mut">Dane są tylko w tym telefonie. Skopiuj je raz na jakiś czas i trzymaj np. w notatce.</p>
+  <div class="row"><button class="btn" data-a="bak">Kopiuj dane</button><button class="btn" data-a="imp">Wczytaj z kopii</button></div></details>
+  <p class="note">Baza leków: Rejestr Produktów Leczniczych, stan na <span id="dbd">${DB?fmtY(DB.stan):'…'}</span>. Aplikacja nie zastępuje lekarza ani ulotki.</p>`}
+};
+function card(m){
+  const c=calc(m),per=dayUse(m),pk=num(m.op)||1;
+  const pct=Math.min(100,c.left/pk*100),cls=c.dni!=null&&c.dni<=7?'a':c.dni<=14?'w':'';
+  const sch=SLOTS.map(([k])=>nf(num(m.plan[k]))).join('-');
+  const fr=m.plan.tryb==='n'&&m.plan.co>1?` co ${m.plan.co} dni`:m.plan.tryb==='w'?` (${m.plan.dni.map(d=>DN[d]).join(', ')})`:'';
+  return `<div class="card"><h3>${esc(m.nazwa)}${m.rx?'<span class="pill rx">Rx</span>':''}${m.typ==='s'?'<span class="pill">suplement</span>':''}</h3>
+  <div class="mut">${esc([mc(m),m.op?`opak. ${m.op} ${m.jedn}`:''].filter(Boolean).join(' · '))}</div>
+  <div style="margin-top:8px"><b>${per?sch:'brak planu'}</b> ${per?esc(m.jedn)+fr:''}</div>
+  <div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>
+  <div class="mut">Zostało ok. <b>${nf(c.left)} ${esc(m.jedn)}</b>${c.koniec?` · starczy do <b>${fmt(c.koniec)}</b> (${c.dni} dni)`:''}</div>
+  <div class="row" style="margin-top:10px"><button class="btn s" data-a="edit" data-id="${m.id}">Edytuj</button><button class="btn s" data-a="plus" data-id="${m.id}">+1 opakowanie</button><button class="btn s" data-a="setstan" data-id="${m.id}">Policzyłem</button></div></div>`}
+
+const rTot=r=>r.poz.reduce((a,z)=>a+z.ile,0),rWyk=r=>r.poz.reduce((a,z)=>a+Math.min(z.wyk,z.ile),0),rLeft=r=>rTot(r)-rWyk(r);
+const rAct=r=>!r.do||diff(today(),r.do)>=0;
+// pozycje danego leku do wykupienia na aktywnych receptach, najpierw ta, która wcześniej wygasa
+const rsFor=mid=>S.recepty.filter(rAct).map(r=>{const z=r.poz.find(z=>z.med===mid);return z&&z.ile>z.wyk?{r,z,left:z.ile-z.wyk}:null}).filter(Boolean).sort((a,b)=>(a.r.do||'9')<(b.r.do||'9')?-1:1);
+let er=null,rxBack=null;const rOpen=new Set();
+const readRx=()=>{er.nazwa=$('r_n').value.trim()||'Recepta';er.wyst=$('r_w').value;er.do=$('r_d').value;
+  er.poz=[...document.querySelectorAll('[data-ri]')].map(i=>{const id=i.dataset.ri,w=document.querySelector(`[data-rw="${id}"]`);return{med:id,ile:Math.round(num(i.value)),wyk:Math.round(num(w.value))}}).filter(z=>z.ile>0)};
+const next=m=>{if(rxBack&&m&&!rxBack.poz.some(z=>z.med===m.id))rxBack.poz.push({med:m.id,ile:1,wyk:0});if(pending.length){openForm(pending.shift(),true);toast(`Nieznany kod. Zostało do uzupełnienia: ${pending.length}`)}else backToRx()};
+const backToRx=m=>{if(!rxBack)return;const r=rxBack;rxBack=null;if(m&&!r.poz.some(z=>z.med===m.id))r.poz.push({med:m.id,ile:1,wyk:0});openRx(r,r._new)};
+function openRx(r,isNew){er=structuredClone(r);er._new=isNew;
+  const ms=[...S.meds].sort((a,b)=>(b.rx-a.rx));
+  $('frm').innerHTML=`<div class="dl"><h2>${isNew?'Nowa recepta':'Edytuj receptę'}</h2>
+  <label for="r_n">Nazwa</label><input id="r_n" value="${esc(er.nazwa)}">
+  <div class="g2"><div><label for="r_w">Wystawiona</label><input type="date" id="r_w" value="${esc(er.wyst)}"></div><div><label for="r_d">Ważna do</label><input type="date" id="r_d" value="${esc(er.do)}"></div></div>
+  <p class="mut">Zwykła recepta jest ważna 30 dni. Antybiotyk 7 dni. Przy dawkowaniu na dłużej (do 365 dni) wykupujesz ją w częściach.</p>
+  <label>Leki na recepcie (ile opakowań przepisano / ile już wykupiono)</label>
+  ${ms.length?ms.map(m=>{const z=er.poz.find(z=>z.med===m.id)||{ile:0,wyk:0};return `<div class="dose" style="padding:8px 12px"><div><b>${esc(m.nazwa)}</b> <span class="mut">${esc(mc(m))}</span></div><div class="row" style="flex-wrap:nowrap"><input data-ri="${m.id}" inputmode="numeric" style="width:60px" value="${z.ile||''}" placeholder="0" aria-label="przepisano"><span>/</span><input data-rw="${m.id}" inputmode="numeric" style="width:60px" value="${z.wyk||''}" placeholder="0" aria-label="wykupiono"></div></div>`}).join(''):'<p class="mut">Nie masz jeszcze leków. Dodaj je poniżej.</p>'}
+  <div class="row" style="margin-top:10px"><button type="button" class="btn" data-f="rxadd">+ Dodaj lek</button><button type="button" class="btn" data-f="rxscan">Skanuj pudełko</button></div>
+  </div><div class="foot">${isNew?'':'<button type="button" class="btn" data-f="rdel" style="margin-right:auto;color:var(--acc)">Usuń</button>'}<button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="rok">Zapisz</button></div>`;
+  $('dlg').showModal()}
+
+// ---------- formularz leku ----------
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const blank=()=>({id:uid(),typ:'l',nazwa:'',moc:'',jedn:'tabl.',op:'',stan:'',stanData:today(),kod:'',
+  plan:{r:'1',p:'0',w:'0',tryb:'d',co:2,dni:[1,2,3,4,5,6,0],start:today()},uwagi:'',rx:false,rxStan:'mam',pk:{on:true,dni:7},pw:{on:false,dni:14,data:''}});
+let ed=null;
+function openForm(m,isNew){
+  ed=structuredClone(m);ed._new=isNew;
+  const f=$('frm');
+  f.innerHTML=`<div class="dl"><h2>${isNew?'Nowy lek':'Edytuj'}</h2>
+  <div class="seg" role="group"><button type="button" data-t="l" aria-pressed="${ed.typ==='l'}">Lek</button><button type="button" data-t="s" aria-pressed="${ed.typ==='s'}">Suplement</button></div>
+  <label for="f_nazwa">Nazwa</label><input id="f_nazwa" autocomplete="off" value="${esc(ed.nazwa)}" placeholder="np. Bisocard">
+  <div id="hits"></div>
+  <div class="g2"><div><label for="f_moc">Moc / dawka w sztuce</label><input id="f_moc" value="${esc(ed.moc)}" placeholder="np. 5 mg"></div>
+  <div><label for="f_jedn">Jednostka</label><select id="f_jedn">${['tabl.','kaps.','saszetka','ml','krople','szt.','dawka'].map(u=>`<option ${u===ed.jedn?'selected':''}>${u}</option>`).join('')}</select></div></div>
+  <div class="g2"><div><label for="f_op">Ile w opakowaniu</label><input id="f_op" inputmode="decimal" value="${esc(ed.op)}" placeholder="np. 30"></div>
+  <div><label for="f_stan">Ile masz teraz</label><input id="f_stan" inputmode="decimal" value="${esc(ed.stan)}" placeholder="np. 30"></div></div>
+  <label>Plan dawkowania (rano – południe – wieczór)</label>
+  <div class="g3">${SLOTS.map(([k,n])=>`<div><label for="f_${k}" class="mut">${n}</label><input id="f_${k}" inputmode="decimal" value="${esc(ed.plan[k])}"></div>`).join('')}</div>
+  <p class="mut" style="margin:4px 0 0">Wpisz ilość sztuk, np. 1, 2 albo 0,5 (pół tabletki).</p>
+  <label for="f_tryb">Jak często</label><select id="f_tryb"><option value="d" ${ed.plan.tryb==='d'?'selected':''}>Codziennie</option><option value="n" ${ed.plan.tryb==='n'?'selected':''}>Co kilka dni</option><option value="w" ${ed.plan.tryb==='w'?'selected':''}>Wybrane dni tygodnia</option></select>
+  <div id="trybx"></div>
+  <label for="f_uwagi">Uwagi (np. po jedzeniu)</label><input id="f_uwagi" value="${esc(ed.uwagi)}">
+  <div class="chk"><input type="checkbox" id="f_rx" ${ed.rx?'checked':''}><label for="f_rx" style="margin:0">Na receptę</label></div>
+  <h3 style="margin:18px 0 0">Przypomnienia</h3>
+  <div class="chk"><input type="checkbox" id="f_pk" ${ed.pk.on?'checked':''}><label for="f_pk" style="margin:0">Wykupić lek</label></div>
+  <div class="row"><input id="f_pkd" inputmode="numeric" style="width:80px" value="${ed.pk.dni}"><span class="mut">dni przed końcem zapasu</span></div>
+  <div class="chk"><input type="checkbox" id="f_pw" ${ed.pw.on?'checked':''}><label for="f_pw" style="margin:0">Umówić wizytę</label></div>
+  <div class="row"><input id="f_pwd" inputmode="numeric" style="width:80px" value="${ed.pw.dni}"><span class="mut">dni przed końcem zapasu, albo w dniu:</span><input type="date" id="f_pwdata" style="width:170px" value="${esc(ed.pw.data)}"></div>
+  ${ed.kod?`<p class="mut" style="overflow-wrap:anywhere">Kod z pudełka: ${esc(ed.kod.replace(/^qr:/,'QR: '))}</p>`:''}
+  </div><div class="foot">${isNew?'':'<button type="button" class="btn" data-f="del" style="margin-right:auto;color:var(--acc)">Usuń</button>'}<button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="ok">Zapisz</button></div>`;
+  trybUI();$('dlg').showModal();
+}
+function trybUI(){
+  const t=$('f_tryb').value,x=$('trybx');
+  x.innerHTML=t==='n'?`<div class="row" style="margin-top:8px"><span>co</span><input id="f_co" inputmode="numeric" style="width:70px" value="${ed.plan.co}"><span>dni, od</span><input type="date" id="f_start" style="width:170px" value="${ed.plan.start}"></div>`
+   :t==='w'?`<div class="wd" style="margin-top:8px">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" ${ed.plan.dni.includes(d)?'checked':''}>${DN[d]}</label>`).join('')}</div>`:'';
+}
+function readForm(){
+  const v=i=>$(i)?.value??'';
+  Object.assign(ed,{nazwa:v('f_nazwa').trim(),moc:v('f_moc').trim(),jedn:v('f_jedn'),op:v('f_op'),uwagi:v('f_uwagi').trim(),rx:$('f_rx').checked});
+  ed.stan=v('f_stan');ed.stanData=today();
+  ed.plan.r=v('f_r');ed.plan.p=v('f_p');ed.plan.w=v('f_w');ed.plan.tryb=v('f_tryb');
+  if(ed.plan.tryb==='n'){ed.plan.co=Math.max(1,Math.round(num(v('f_co')))||2);ed.plan.start=v('f_start')||today()}
+  if(ed.plan.tryb==='w'){const d=[...document.querySelectorAll('.wd input:checked')].map(i=>+i.value);ed.plan.dni=d.length?d:[1,2,3,4,5,6,0]}
+  ed.pk={on:$('f_pk').checked,dni:Math.round(num(v('f_pkd')))||7};
+  ed.pw={on:$('f_pw').checked,dni:Math.round(num(v('f_pwd')))||14,data:v('f_pwdata')};
+}
+
+// ---------- baza leków (rejestr) ----------
+let DB=null,dbP=null;
+const getDB=()=>dbP??=fetch('leki.json').then(r=>r.json()).then(d=>{const idx=new Map();d.o.forEach(o=>idx.set(o[0],o));DB={...d,idx};const e=$('dbd');if(e)e.textContent=fmtY(d.stan);return DB}).catch(()=>null);
+const fromPack=o=>{const p=DB.p[o[1]],n=num(o[2])||1,u=o[3];
+  // przykłady: "30 tabl." | "butelka 5 kaps." | "8 x sasz. 13,1 g" | "1 x op. 60 ml"
+  const J=[[/tabl/,'tabl.'],[/kaps/,'kaps.'],[/sasz/,'saszetka'],[/ml/,'ml']];
+  const jedn=(J.find(([r])=>r.test(u))||[,'szt.'])[1];
+  const m=u.match(/(\d+(?:,\d+)?)\s*(tabl|kaps|ml)/);
+  let op=jedn==='saszetka'?n:m?num(m[1])*n:n;
+  return{nazwa:p[0],moc:p[1],jedn,op:String(Math.round(op*100)/100),rx:/^R|^Lz/.test(o[4]),postac:p[2],kat:o[4]}};
+function search(q){if(!DB||q.length<3)return[];q=q.toLowerCase();const r=[],seen=new Set();
+  for(let i=0;i<DB.p.length&&r.length<8;i++){const p=DB.p[i],k=p.slice(0,3).join('|');if(p[0].toLowerCase().startsWith(q)&&!seen.has(k)){seen.add(k);r.push(i)}}return r}
+
+// ---------- skan ----------
+// odczyt numeru produktu z: EAN, DataMatrix GS1 "01…", QR z linkiem GS1 ".../01/0590…", QR z "?gtin=…"
+const gtin=raw=>{const s=String(raw).trim(),z=x=>x.replace(/^0+/,'');let m;
+  if(m=s.match(/\/01\/(\d{8,14})(?!\d)/))return z(m[1]);
+  if(m=s.match(/[?&](?:gtin|ean|code|kod)=(\d{8,14})(?!\d)/i))return z(m[1]);
+  if(m=s.match(/\(01\)\s?(\d{14})/))return z(m[1]);
+  if(m=s.match(/^(?:\]d2|\]Q3|\]C1)?01(\d{14})/)||s.match(/\x1d01(\d{14})/))return z(m[1]);
+  if(/^\d{8,14}$/.test(s))return z(s);
+  if(m=s.match(/(?<!\d)(\d{13}|\d{8})(?!\d)/))return z(m[1]);
+  return s.length>3?'qr:'+s.slice(0,200):null};
+// czytnik: zxing-wasm 2.2.4 (MIT, pliki w lib/), zapas: BarcodeDetector
+let ZX=null;
+const zx=()=>ZX??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/zxing-reader.js';s.onerror=no;s.onload=()=>{
+  ZXingWASM.prepareZXingModule({overrides:{locateFile:(f,pre)=>f.endsWith('.wasm')?new URL('lib/zxing_reader.wasm',location.href).href:pre+f},fireImmediately:true}).then(()=>ok(ZXingWASM),no)};document.head.append(s)});
+async function decode(file){
+  const bmp=await createImageBitmap(file),M=Math.max(bmp.width,bmp.height);
+  const px=n=>{const k=Math.min(1,n/M),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0,c.width,c.height);return x.getImageData(0,0,c.width,c.height)};
+  let ZX_ok=false;try{const Z=await zx();ZX_ok=true;for(const n of [2000,1200,3200]){const r=await Z.readBarcodes(px(n),{tryHarder:true,formats:['DataMatrix','EAN-13','EAN-8','QRCode','Code128','UPC-A'],maxNumberOfSymbols:6});if(r.length)return r.sort((a,b)=>(b.format==='DataMatrix')-(a.format==='DataMatrix')).map(x=>x.text);if(n>=M)break}}catch(e){console.warn(e)}
+  if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','ean_8','data_matrix','code_128','qr_code']}).detect(bmp);if(r.length)return r.map(x=>x.rawValue)}catch{}}
+  // ostatni zapas: zxing w JS (gdyby WebAssembly było zablokowane)
+  if(!ZX_ok){if(!window.ZXing)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+    const c=px(1000),cv=document.createElement('canvas');cv.width=c.width;cv.height=c.height;cv.getContext('2d').putImageData(c,0,0);const rd=new ZXing.MultiFormatReader();rd.setHints(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]]));
+    return rd.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}
+  throw new Error('brak kodu');
+}
+async function onCode(raw){
+  // kilka kodów na zdjęciu: bierzemy pierwszy znany (moje kody, potem rejestr)
+  const L=[].concat(raw).map(gtin).filter(Boolean);if(L.length>1)await getDB();
+  const g=L.find(k=>myCodes[k])||L.find(k=>DB?.idx.get(k))||L[0];if(!g){toast('Nie rozpoznałem kodu. Spróbuj z bliska i przy dobrym świetle.');return}
+  if(g.startsWith('qr:')&&!myCodes[g]){openForm({...blank(),typ:'s',kod:g},true);toast('Ten kod QR nie ma numeru leku. Wpisz dane raz, zapamiętam go.');return}
+  if(myCodes[g]){openForm({...blank(),...structuredClone(myCodes[g]),id:uid(),kod:g,stan:'',stanData:today()},true);toast('Znam ten produkt z wcześniej');return}
+  await getDB();const o=DB?.idx.get(g);
+  if(o){const p=fromPack(o);openForm({...blank(),...p,stan:p.op,kod:g,uwagi:''},true);toast('Znaleziono w rejestrze leków')}
+  else{openForm({...blank(),typ:'s',kod:g},true);toast('Nie ma w rejestrze (np. suplement). Wpisz raz, zapamiętam.')}
+}
+$('cam').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(fs.length>1)return batch(fs);const f=fs[0];
+  try{await onCode(await decode(f))}catch{toast('Nie znalazłem kodu na zdjęciu. Wpisz numer spod kodu (np. PC: 0590…).');setTimeout(manualCode,1200)}});
+// wiele zdjęć naraz: odczyt wszystkich, lista do zatwierdzenia, nieznane kody uzupełniane po kolei
+let pending=[],B=null;
+const pick=L=>L.find(k=>myCodes[k])||L.find(k=>DB?.idx.get(k))||L[0];
+async function batch(fs){
+  await getDB();const G=new Set();let fail=0;
+  for(let i=0;i<fs.length;i++){toast(`Czytam zdjęcie ${i+1} z ${fs.length}…`);try{const g=pick([].concat(await decode(fs[i])).map(gtin).filter(Boolean));if(g)G.add(g);else fail++}catch{fail++}}
+  const have=new Set(S.meds.map(m=>m.kod).filter(Boolean));
+  B=[...G].map(g=>{const o=DB?.idx.get(g),k=myCodes[g];return{g,known:!!(o||k),dup:have.has(g),d:k?{...structuredClone(k)}:o?(p=>({...p,stan:p.op}))(fromPack(o)):null}});
+  const known=B.filter(b=>b.known),unk=B.filter(b=>!b.known);
+  $('frm').innerHTML=`<div class="dl"><h2>Znalezione: ${B.length}</h2>
+  ${known.map(b=>`<label class="chk" style="font-weight:400"><input type="checkbox" data-bg="${esc(b.g)}" ${b.dup?'':'checked'}><span><b>${esc(b.d.nazwa)}</b> ${esc(mc(b.d))}<br><span class="mut">${b.d.op?esc(b.d.op)+' '+esc(b.d.jedn):''}${b.dup?' · już jest na liście':''}</span></span></label>`).join('')}
+  ${unk.length?`<p>Nieznane kody: <b>${unk.length}</b> (np. suplementy). Po dodaniu uzupełnisz je po kolei.</p>`:''}
+  ${fail?`<p class="mut">Na ${fail} ${fail===1?'zdjęciu':'zdjęciach'} nie znalazłem kodu.</p>`:''}
+  ${known.length?'<p class="mut">Plan dawkowania ustawisz potem przy każdym leku (Edytuj).</p>':''}
+  </div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button>${B.length?'<button type="button" class="btn p" data-f="bok">Dodaj</button>':''}</div>`;
+  $('dlg').showModal();
+}
+function manualCode(){const f=$('frm');f.innerHTML=`<div class="dl"><h2>Wpisz kod z pudełka</h2><p class="mut">Cyfry spod kodu kreskowego albo numer „PC:” obok kwadratowego kodu.</p><input id="mc" inputmode="numeric" autocomplete="off"></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="mc">Szukaj</button></div>`;$('dlg').showModal();$('mc').focus()}
+// skan na żywo z aparatu (działa poza aplikacją Claude); w razie braku dostępu: wybór zdjęć
+let stream=null;
+async function live(){
+  if(IN_ART||!navigator.mediaDevices?.getUserMedia)throw 0;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const Z=await zx(),w=document.createElement('div');w.className='scan';
+  w.innerHTML=`<video playsinline muted></video><div class="ov"></div><p>Skieruj aparat na kod z pudełka</p><div class="bt"><button type="button" class="btn" id="sgal">Z galerii</button><button type="button" class="btn" id="sman">Wpisz kod</button><button type="button" class="btn p" id="sx">Zamknij</button></div>`;
+  document.body.append(w);const v=w.querySelector('video');v.srcObject=stream;await v.play();
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});let on=true;
+  const stop=()=>{on=false;stream?.getTracks().forEach(t=>t.stop());stream=null;w.remove()};
+  w.querySelector('#sx').onclick=()=>{stop();next()};
+  w.querySelector('#sgal').onclick=()=>{stop();$('cam').click()};
+  w.querySelector('#sman').onclick=()=>{stop();manualCode()};
+  const tick=async()=>{if(!on)return;if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);
+    try{const r=await Z.readBarcodes(x.getImageData(0,0,c.width,c.height),{tryHarder:true,formats:['DataMatrix','EAN-13','EAN-8','QRCode','Code128','UPC-A'],maxNumberOfSymbols:4});
+      if(r.length&&on){navigator.vibrate?.(80);stop();onCode(r.sort((a,b)=>(b.format==='DataMatrix')-(a.format==='DataMatrix')).map(x=>x.text));return}}catch{}}
+    setTimeout(tick,250)};
+  tick();
+}
+function scanMenu(){const f=$('frm');f.innerHTML=`<div class="dl"><h2>Skanuj pudełko</h2><p>Zrób aparatem zdjęcie kodu kreskowego (albo kwadratowego kodu z boku pudełka), potem wybierz je tutaj. Możesz zaznaczyć kilka zdjęć naraz, np. wszystkie leki z szafki. Leki rozpoznam z rejestru, suplementy wpiszesz raz i zapamiętam.</p></div><div class="foot"><button type="button" class="btn" data-f="manual">Wpisz kod</button><button type="button" class="btn p" data-f="photo">Wybierz zdjęcia</button></div>`;$('dlg').showModal()}
+
+// ---------- kalendarz (.ics) ----------
+// lista przypomnień z datami (do kalendarza i powiadomień)
+function events(){const E=[],ev=(id,date,title)=>E.push({id:id+'-'+date,date,title});
+  S.meds.forEach(m=>{const c=calc(m);if(m.pk?.on&&c.koniec)ev(m.id+'k',addD(c.koniec,-m.pk.dni),'Wykupić: '+m.nazwa);
+    if(m.pw?.on){const d=m.pw.data||(c.koniec&&addD(c.koniec,-m.pw.dni));if(d)ev(m.id+'w',d,'Umówić wizytę: '+m.nazwa)}});
+  S.recepty.forEach(r=>{const z=rLeft(r);if(z>0&&r.do&&rAct(r))ev(r.id+'d',addD(r.do,-7),`${r.nazwa}: zostało ${z} op. do wykupienia, ważna do ${fmt(r.do)}`)});
+  return E}
+function ics(){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Appteka//PL','CALSCALE:GREGORIAN'],q=t=>t.replace(/[,;\\]/g,' ');
+  events().forEach(e=>{const d=e.date.replace(/-/g,'');L.push('BEGIN:VEVENT',`UID:${e.id}@appteka`,`DTSTAMP:${d}T080000`,`DTSTART:${d}T090000`,`DTEND:${d}T091500`,`SUMMARY:${q(e.title)}`,'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT0M',`DESCRIPTION:${q(e.title)}`,'END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');return L.join('\r\n');
+}
+// powiadomienia (tylko wersja instalowana): lista trafia do pamięci podręcznej, sprawdza ją też sw.js w tle
+const NOTIF=!window.claude&&'serviceWorker' in navigator&&'Notification' in window;
+let SWR=null;
+async function syncAlerts(){if(!NOTIF)return;try{const c=await caches.open('appteka-dane');await c.put('alerty.json',new Response(JSON.stringify(events())));
+  if(Notification.permission==='granted'&&SWR?.active)SWR.active.postMessage('sprawdz')}catch{}}
+async function enableNotif(){if(!NOTIF){toast('Powiadomienia działają w wersji zainstalowanej');return}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast('Bez zgody nie mogę wysyłać powiadomień');return}
+  try{const st=await navigator.permissions.query({name:'periodic-background-sync'});if(st.state==='granted')await SWR.periodicSync.register('appteka-alerty',{minInterval:12*3600e3})}catch{}
+  await syncAlerts();toast('Powiadomienia włączone');render()}
+if(NOTIF)navigator.serviceWorker.register('sw.js').then(r=>navigator.serviceWorker.ready).then(r=>{SWR=r;syncAlerts()}).catch(()=>{});
+try{navigator.storage?.persist?.()}catch{}
+const IN_ART=!!window.claude;
+let DL=null;(async()=>{try{DL=await window.claude?.use?.('downloads')}catch{}render()})();
+
+// ---------- akcje ----------
+const find=id=>S.meds.find(m=>m.id===id);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch{showText(t)}}
+function showText(t){$('frm').innerHTML=`<div class="dl"><h2>Zaznacz i skopiuj</h2><textarea rows="10" readonly>${esc(t)}</textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Zamknij</button></div>`;$('dlg').showModal()}
+const A={
+ add:()=>openForm(blank(),true),scan:()=>live().catch(scanMenu),
+ dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render()},dtoday:()=>{day=today();render()},
+ edit:id=>{const m=find(id);openForm({...m,stan:String(Math.round(calc(m).left*100)/100)},false)},
+ plus:id=>{const P=rsFor(id);if(P.length){$('frm').innerHTML=`<div class="dl"><h2>Skąd to opakowanie?</h2>${P.map(x=>`<button type="button" class="hit" data-a="rbuy" data-id="${x.r.id}|${id}"><b>${esc(x.r.nazwa)}</b><br><span class="mut">zostało ${x.left} op.${x.r.do?' · ważna do '+fmt(x.r.do):''}</span></button>`).join('')}<button type="button" class="hit" data-a="plus0" data-id="${id}"><b>Bez recepty</b><br><span class="mut">tylko dodaj do zapasu</span></button></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button></div>`;$('dlg').showModal();return}A.plus0(id)},
+ plus0:id=>{if($('dlg').open)$('dlg').close();const m=find(id),c=calc(m);m.stan=String(c.left+(num(m.op)||0));m.stanData=today();persist();toast('Dodano opakowanie')},
+ setstan:id=>{const m=find(id);A.edit(id);setTimeout(()=>{$('f_stan').focus();$('f_stan').select()},50)},
+ rxmam:id=>{find(id).rxStan='mam';persist()},rxbrak:id=>{find(id).rxStan='brak';persist()},
+ rnew:()=>openRx({id:'r'+uid(),nazwa:'Recepta '+(S.recepty.length+1),wyst:today(),do:addD(today(),30),poz:S.meds.filter(m=>m.rx).map(m=>({med:m.id,ile:1,wyk:0}))},true),
+ rshow:id=>{rOpen.has(id)?rOpen.delete(id):rOpen.add(id);render()},
+ redit:id=>openRx(S.recepty.find(r=>r.id===id),false),
+ rbuy:k=>{if($('dlg').open)$('dlg').close();const[rid,mid]=k.split('|'),r=S.recepty.find(r=>r.id===rid),z=r.poz.find(z=>z.med===mid),m=find(mid);z.wyk++;
+  if(m){const c=calc(m);m.stan=String(c.left+(num(m.op)||0));m.stanData=today();m.rxStan='mam'}persist();toast('Wykupione. Dodałem opakowanie do zapasu.')},
+ copyrx:()=>{const l=S.meds.filter(m=>m.rx&&m.rxStan!=='mam');copy(l.length?'Do wykupienia:\n'+l.map(m=>`- ${m.nazwa} ${mc(m)}`.trim()).join('\n'):'Wszystkie leki z recepty są w domu.','Skopiowano listę')},
+ bak:()=>copy(JSON.stringify({S,myCodes}),'Skopiowano dane'),
+ imp:()=>{$('frm').innerHTML=`<div class="dl"><h2>Wczytaj z kopii</h2><p class="mut">Wklej skopiowane wcześniej dane. Zastąpią obecne.</p><textarea id="impt" rows="8"></textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="impok">Wczytaj</button></div>`;$('dlg').showModal()},
+ notif:()=>enableNotif(),
+ ics:async()=>{const blob=new Blob([ics()],{type:'text/calendar'});if(!DL){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='appteka-przypomnienia.ics';a.click();toast('Otwórz pobrany plik, by dodać do kalendarza');return}try{await DL.save({filename:'appteka-przypomnienia.ics',data:blob});toast('Otwórz plik, by dodać do kalendarza')}catch{toast('Nie udało się zapisać pliku')}}
+};
+const F={
+ cancel:()=>{$('dlg').close();next()},
+ bok:()=>{const sel=new Set([...document.querySelectorAll('[data-bg]:checked')].map(i=>i.dataset.bg));
+  B.filter(b=>b.known&&sel.has(b.g)).forEach(b=>{const m={...blank(),...b.d,kod:b.g,stanData:today(),plan:{...blank().plan,r:'0'}};if(rxBack){m.rx=true;m.rxStan='brak';rxBack.poz.push({med:m.id,ile:1,wyk:0})}S.meds.push(m)});
+  pending=B.filter(b=>!b.known).map(b=>({...blank(),typ:'s',kod:b.g,rx:!!rxBack}));B=null;$('dlg').close();persist();toast('Dodano');next()},
+ rxadd:()=>{readRx();rxBack=er;$('dlg').close();openForm({...blank(),rx:true,rxStan:'brak'},true)},
+ rxscan:()=>{readRx();rxBack=er;$('dlg').close();live().catch(()=>$('cam').click())},
+ photo:()=>{$('dlg').close();$('cam').click()},manual:manualCode,
+ mc:()=>{const v=$('mc').value;$('dlg').close();onCode(v)},
+ del:()=>{const b=document.querySelector('[data-f=del]');if(b.dataset.sure){S.meds=S.meds.filter(m=>m.id!==ed.id);S.recepty.forEach(r=>r.poz=r.poz.filter(z=>z.med!==ed.id));$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
+ ok:()=>{readForm();if(!ed.nazwa){$('f_nazwa').focus();toast('Wpisz nazwę');return}
+  const{_new,...m}=ed;const i=S.meds.findIndex(x=>x.id===m.id);if(i<0)S.meds.push(m);else S.meds[i]=m;
+  if(m.kod&&!(DB?.idx.get(m.kod)))myCodes[m.kod]={typ:m.typ,nazwa:m.nazwa,moc:m.moc,jedn:m.jedn,op:m.op,rx:m.rx,plan:m.plan,uwagi:m.uwagi};save(CODES,myCodes);
+  $('dlg').close();if(rxBack)m.rx=true;persist();toast('Zapisano');next(m)},
+ rok:()=>{readRx();
+  const{_new,...r}=er;const i=S.recepty.findIndex(x=>x.id===r.id);if(i<0)S.recepty.push(r);else S.recepty[i]=r;$('dlg').close();persist();toast('Zapisano receptę')},
+ rdel:()=>{const b=document.querySelector('[data-f=rdel]');if(b.dataset.sure){S.recepty=S.recepty.filter(r=>r.id!==er.id);$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
+ impok:()=>{try{const d=JSON.parse($('impt').value);if(!Array.isArray(d.S?.meds))throw 0;S=d.S;S.recepty??=[];myCodes=d.myCodes||{};save(CODES,myCodes);$('dlg').close();persist();toast('Wczytano')}catch{toast('To nie wygląda na kopię z Appteki')}}
+};
+document.addEventListener('click',e=>{
+  const n=e.target.closest('nav button');if(n){rxBack=null;pending=[];view=n.dataset.v;day=today();history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
+  const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.id);return}
+  const f=e.target.closest('[data-f]');if(f&&F[f.dataset.f]){F[f.dataset.f]();return}
+  const t=e.target.closest('[data-t]');if(t){ed.typ=t.dataset.t;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  const h=e.target.closest('[data-hit]');if(h){const i=+h.dataset.hit,o=DB.o.find(o=>o[1]===i);const p=o?fromPack(o):{nazwa:DB.p[i][0],moc:DB.p[i][1]};
+    $('f_nazwa').value=p.nazwa;$('f_moc').value=p.moc||'';if(p.op){$('f_op').value=p.op;if(!$('f_stan').value)$('f_stan').value=p.op}if(p.jedn)$('f_jedn').value=p.jedn;$('f_rx').checked=!!p.rx;$('hits').innerHTML=''}
+});
+document.addEventListener('change',e=>{if(e.target.id==='f_tryb'){readPlanKeep();trybUI()}});
+function readPlanKeep(){if($('f_co'))ed.plan.co=num($('f_co').value)||2}
+document.addEventListener('input',e=>{if(e.target.id==='f_nazwa'&&ed?.typ!=='s'){getDB().then(()=>{const r=search(e.target.value.trim());$('hits').innerHTML=r.map(i=>`<button type="button" class="hit" data-hit="${i}"><b>${esc(DB.p[i][0])}</b> <span class="mut">${esc(DB.p[i][1])} · ${esc(DB.p[i][2])}</span></button>`).join('')})}});
+// pola liczbowe: po wejściu "0" znika, inna liczba zaznacza się w całości, więc wpisanie od razu ją zastępuje
+document.addEventListener('focusin',e=>{const i=e.target;if(i.tagName!=='INPUT'||!i.inputMode)return;if(num(i.value)===0){i.dataset.z=i.value;i.value=''}else{i.dataset.s=1;setTimeout(()=>{try{i.select()}catch{}},0)}});
+['mouseup','touchend','pointerup'].forEach(t=>document.addEventListener(t,e=>{const i=e.target;if(i.dataset?.s){if(t!=='pointerup')e.preventDefault();try{i.select()}catch{}if(t==='mouseup'||t==='touchend')delete i.dataset.s}}));
+document.addEventListener('focusout',e=>{const i=e.target;if(i.tagName==='INPUT'&&i.inputMode&&i.value===''&&i.dataset.z!==undefined)i.value=i.dataset.z;delete i.dataset.z;delete i.dataset.s});
+addEventListener('hashchange',()=>{view=location.hash.slice(1)||'dzis';render()});
+addEventListener('claude:export',e=>e.detail.setRows('#main',S.meds.map(m=>{const c=calc(m);return{Nazwa:m.nazwa,Moc:m.moc,Plan:SLOTS.map(([k])=>m.plan[k]||0).join('-')+' '+m.jedn,'Zostało':nf(c.left),'Starczy do':c.koniec||'',Recepta:m.rx?(m.rxStan==='mam'?'jest':'brak'):''}})));
+window.claude?.hot?.snapshot?.(()=>({view}));
+render();getDB();
+}
+</script>
+</body>
+</html>
