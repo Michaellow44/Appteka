@@ -6,3 +6,8 @@ Aplikacja: index.html + leki.json (artefakt "Appteka").
 
 Czytnik kodów: lib/zxing-reader.js + lib/zxing_reader.wasm = zxing-wasm 2.2.4 (MIT), skopiowane z npm:
 npm i zxing-wasm@2.2.4 && cp node_modules/zxing-wasm/dist/iife/reader/index.js lib/zxing-reader.js && cp node_modules/zxing-wasm/dist/reader/zxing_reader.wasm lib/
+
+Logo i ikony (wybrane: kapsułka, wariant B – zielone tło):
+python3 narzedzia/ikony.py                    # ikony apki w ikony/
+python3 narzedzia/logo_warianty_kapsulki.py   # 5 wariantów kapsułki + podgląd (logo-propozycje/)
+python3 narzedzia/logo_propozycje.py          # 3 pierwsze propozycje + podgląd (logo-propozycje/)

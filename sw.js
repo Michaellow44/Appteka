@@ -1,5 +1,5 @@
 // Appteka – service worker: działanie bez internetu + przypomnienia w tle
-const V='appteka-v1';
+const V='appteka-v2';
 const PLIKI=['./','index.html','leki.json','manifest.webmanifest','lib/zxing-reader.js','lib/zxing_reader.wasm','ikony/ikona-192.png','ikony/ikona-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PLIKI)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==V&&n!=='appteka-dane').map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
