@@ -12,3 +12,7 @@ python3 narzedzia/ikony.py                    # ikony apki w ikony/
 # przy zmianie rysunku podbij WERSJA w ikony.py i nazwy plików w manifest.webmanifest, index.html, sw.js (inaczej Android trzyma starą ikonę)
 python3 narzedzia/logo_warianty_kapsulki.py   # 5 wariantów kapsułki + podgląd (logo-propozycje/)
 python3 narzedzia/logo_propozycje.py          # 3 pierwsze propozycje + podgląd (logo-propozycje/)
+
+Aplikacja na Androida (szczegóły: aplikacja/README.md):
+python3 narzedzia/ikony_android.py            # ikony i znaczek powiadomienia
+node narzedzia/przygotuj_www.js               # pliki apki -> aplikacja/www

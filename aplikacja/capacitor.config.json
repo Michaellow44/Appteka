@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.michaellow44.appteka",
+  "appName": "Appteka",
+  "webDir": "www",
+  "backgroundColor": "#0b2a3a",
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}
