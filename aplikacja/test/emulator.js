@@ -30,7 +30,9 @@ const budzik=()=>{const m=sh('dumpsys alarm').split('\n');return m.filter(l=>l.i
 const lek=(n,data)=>({id:'t'+n,typ:'l',nazwa:n,moc:'5 mg',jedn:'tabl.',op:'30',stan:'300',stanData:tel(),kod:'',plan:{r:'1',p:'0',w:'0',tryb:'d',co:2,dni:[],start:tel()},uwagi:'',rx:true,rxStan:'mam',pk:{on:false,dni:7},pw:{on:true,dni:14,data}});
 const wczytaj=async leki=>{const k=JSON.stringify({S:{meds:leki,recepty:[]},myCodes:{}});
   await js(`document.querySelector('nav [data-v=ustaw]').click();document.querySelector('details').open=true;document.querySelector('[data-a=imp]').click();document.getElementById('impt').value=${JSON.stringify(k)};document.querySelector('[data-f=impok]').click()`);await spij(1500)};
-const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh(`am kill ${PKG}`);await spij(1000);return!(()=>{try{return sh(`pidof ${PKG}`).trim()}catch{return''}})()};
+const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh(`am kill ${PKG}`);await spij(1000);
+  try{sh(`kill -9 $(pidof ${PKG})`)}catch{} // system tak samo ubija apkę w tle, gdy brakuje pamięci
+  await spij(1000);return!(()=>{try{return sh(`pidof ${PKG}`).trim()}catch{return''}})()};
 (async()=>{
   adb('root');await spij(3000);adb('wait-for-device');
   sh('settings put global auto_time 0');sh('settings put global stay_on_while_plugged_in 3');
@@ -40,9 +42,10 @@ const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh
   const D=tel();
   await wczytaj([lek('Alfa',plus(D,1)),lek('Beta',plus(D,2)),lek('Gamma',plus(D,3)),lek('Delta',plus(D,4))]);zrzut('2-prosba-o-zgode');
   ok(/GrantPermissions|permissioncontroller/.test(sh('dumpsys activity activities | grep -i resumed')),'po wczytaniu kopii telefon pyta o zgodę');
-  sh(`uiautomator dump /sdcard/u.xml`);const b=sh('cat /sdcard/u.xml').match(/permission_allow_button"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
-  if(b)sh(`input tap ${(+b[1]+ +b[3])/2} ${(+b[2]+ +b[4])/2}`);await spij(2500);
-  ok(await js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan)')==='tak','zgoda przyjęta');
+const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /sdcard/u.xml').match(/permission_allow_button"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/)},20);
+  if(b)sh(`input tap ${Math.round((+b[1]+ +b[3])/2)} ${Math.round((+b[2]+ +b[4])/2)}`);else console.log('nie widać przycisku zgody:',sh('cat /sdcard/u.xml').slice(0,3000));
+  await czekaj(()=>js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan==="tak")'),15);  ok(await js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan)')==='tak','zgoda przyjęta');
+  if(bledy){zrzut('blad');process.exit(1)} // bez zgody dalsze próby nie mają sensu
   await js('document.getElementById("toast").style.display="none"');zrzut('3-przypomnienia');
   ok(budzik()>0,'telefon ma ustawiony budzik');
   ok(!widac('Alfa'),'nic nie przychodzi przed czasem');
