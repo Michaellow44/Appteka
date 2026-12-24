@@ -9,5 +9,6 @@ npm i zxing-wasm@2.2.4 && cp node_modules/zxing-wasm/dist/iife/reader/index.js l
 
 Logo i ikony (wybrane: kapsułka, wariant B – zielone tło):
 python3 narzedzia/ikony.py                    # ikony apki w ikony/
+# przy zmianie rysunku podbij WERSJA w ikony.py i nazwy plików w manifest.webmanifest, index.html, sw.js (inaczej Android trzyma starą ikonę)
 python3 narzedzia/logo_warianty_kapsulki.py   # 5 wariantów kapsułki + podgląd (logo-propozycje/)
 python3 narzedzia/logo_propozycje.py          # 3 pierwsze propozycje + podgląd (logo-propozycje/)

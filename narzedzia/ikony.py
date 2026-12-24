@@ -8,9 +8,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from logo_warianty_kapsulki import b_zielone_tlo
 
+# Android odswieza ikone zainstalowanej apki dopiero, gdy zmieni sie adres pliku.
+# Przy kazdej zmianie rysunku podbij WERSJA i nazwy w manifest.webmanifest, index.html i sw.js.
+WERSJA = 'v2'
+
 os.makedirs('ikony', exist_ok=True)
 zwykla = b_zielone_tlo()
-zwykla.resize((192, 192), Image.LANCZOS).save('ikony/ikona-192.png')
-zwykla.resize((512, 512), Image.LANCZOS).save('ikony/ikona-512.png')
-b_zielone_tlo(zaokr=False, margines=0.10).resize((512, 512), Image.LANCZOS).save('ikony/ikona-maskable-512.png')
+zwykla.resize((192, 192), Image.LANCZOS).save(f'ikony/ikona-{WERSJA}-192.png')
+zwykla.resize((512, 512), Image.LANCZOS).save(f'ikony/ikona-{WERSJA}-512.png')
+b_zielone_tlo(zaokr=False, margines=0.10).resize((512, 512), Image.LANCZOS).save(f'ikony/ikona-{WERSJA}-maskable-512.png')
 print('ikony gotowe')

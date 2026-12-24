@@ -7,8 +7,8 @@
 <meta name="claude:search" content="Appteka to apteczka w telefonie: lista leków i suplementów z planem dawkowania rano, w południe i wieczorem. Liczy, do kiedy starczy zapasu, przypomina o wykupieniu leku i wizycie, prowadzi listę leków z recepty. Leki można dodać skanem kodu z pudełka.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b2a3a">
-<link rel="icon" href="ikony/ikona-192.png">
-<link rel="apple-touch-icon" href="ikony/ikona-192.png">
+<link rel="icon" href="ikony/ikona-v2-192.png">
+<link rel="apple-touch-icon" href="ikony/ikona-v2-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -75,21 +75,27 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--bg);flex-wrap:wrap}
 .chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:12px 0 4px}
 .chk input{width:22px;height:22px;min-height:0}
-.wd{display:flex;gap:4px;flex-wrap:wrap}
-.wd label{margin:0;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd label{position:relative;margin:0;display:grid;justify-items:center;align-content:center;height:54px;line-height:1.35;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
 .wd input{position:absolute;opacity:0;width:1px;height:1px}
-.wd label:has(input:checked){background:var(--hd);color:#fff;border-color:var(--hd)}
+.wd label:has(input:checked){background:var(--ok);color:#fff;border-color:var(--ok)}
+.wd label:has(input:checked)::after{content:'✓';font-weight:800}
+.wd label:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px;width:calc(100% + 28px);margin:-14px;padding:14px;border:0;border-radius:14px;background:none;text-align:left;cursor:pointer}
+.mh svg{flex:none;width:22px;height:22px;color:var(--soft)}.mh[aria-expanded=true] svg{transform:rotate(180deg)}
+.mn,.ms{display:block;overflow-wrap:anywhere}.mn{font-size:18px}.ms{font-size:15px;color:var(--soft)}
+.md{margin-top:18px}
 .hit{padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;background:var(--card);width:100%;text-align:left}
 .empty{text-align:center;padding:36px 12px;color:var(--soft)}
 .note{font-size:13px;color:var(--soft);margin-top:24px}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:9;display:none;max-width:90vw}
+.toast{border:1.5px solid #ffffff40;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:9;display:none;max-width:90vw}
 details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media(prefers-reduced-motion:no-preference){.card,.dose{transition:background .2s}}
 </style>
 </head>
 <body>
 <header><div class="in">
-<h1><img src="ikony/ikona-192.png" width="34" height="34" alt="" aria-hidden="true">Appteka</h1>
+<h1><img src="ikony/ikona-v2-192.png" width="34" height="34" alt="" aria-hidden="true">Appteka</h1>
 <p class="sub" id="hsub">Twoje leki i suplementy</p>
 <div class="alerts" id="alerts"></div>
 </div></header>
@@ -148,14 +154,24 @@ function calc(m){
   while(i++<2000){if(isDay(m,dd)){if(x+1e-9<per)break;x-=per}last=dd;dd=addD(dd,1)}
   return{left,koniec:i>=2000?null:last,dni:diff(t,last)+1};
 }
-const alertsFor=m=>{
-  const c=calc(m),out=[],t=today();
-  if(c.koniec){
-    if(m.pk?.on&&diff(t,addD(c.koniec,-m.pk.dni))<=0)out.push({t:'w',txt:`Wykup ${m.nazwa}: zapas do ${fmt(c.koniec)}`});
-    if(m.pw?.on&&!m.pw.data&&diff(t,addD(c.koniec,-m.pw.dni))<=0)out.push({t:'a',txt:`Umów wizytę po receptę na ${m.nazwa}`});
+// przypomnienia o leku: wspólne dla paska na górze, zakładki Przypomnienia, kalendarza i powiadomień.
+// Gdy w dniu przypomnienia na ważnej recepcie są jeszcze opakowania, zamiast wizyty jest wykupienie.
+function przyp(m){
+  const c=calc(m),t=today(),out=[];
+  const naRec=d=>rsFor(m.id,diff(t,d)>0?d:t).reduce((a,x)=>a+x.left,0);
+  if(m.pw?.on){
+    if(m.pw.data)out.push({k:'w',co:'Umówić wizytę',date:m.pw.data,ustalona:true});
+    else if(c.koniec){const date=addD(c.koniec,-m.pw.dni),op=naRec(date);out.push(op?{k:'r',co:'Wykupić',date,op}:{k:'w',co:'Umówić wizytę',date})}
   }
-  if(m.pw?.on&&m.pw.data&&diff(t,m.pw.data)>=0&&diff(t,m.pw.data)<=3)out.push({t:'a',txt:`Wizyta (${m.nazwa}): ${fmt(m.pw.data)}`});
-  return out};
+  if(m.pk?.on&&c.koniec){const date=addD(c.koniec,-m.pk.dni);out.push({k:'k',co:'Wykupić',date,op:naRec(date)})}
+  return out.sort((a,b)=>a.date<b.date?-1:1).map(p=>({...p,koniec:c.koniec}));
+}
+// po jednym przypomnieniu każdego rodzaju (najwcześniejsze)
+const przyp1=m=>przyp(m).filter((p,i,l)=>l.findIndex(x=>x.co===p.co)===i);
+const alertsFor=m=>{const t=today();return przyp1(m).flatMap(p=>{const d=diff(t,p.date);
+  if(p.ustalona)return d>=0&&d<=3?[{t:'a',txt:`Wizyta (${m.nazwa}): ${fmt(p.date)}`}]:[];
+  if(d>0)return[];
+  return p.co==='Wykupić'?[{t:'w',txt:`Wykup ${m.nazwa}: ${p.op?`zostało ${p.op} op. na recepcie, `:''}zapas do ${fmt(p.koniec)}`}]:[{t:'a',txt:`Umów wizytę po receptę na ${m.nazwa}`}]})};
 
 // ---------- widoki ----------
 let view=location.hash.slice(1)||'dzis',day=today();
@@ -206,10 +222,7 @@ const V={
    <div class="row" style="margin-top:8px"><button class="btn s" data-a="edit" data-id="${m.id}">Edytuj</button></div></div>`}).join(''):'<div class="empty">Brak leków z recepty. Przy dodawaniu leku zaznacz „Na receptę”.</div>'}
   ${l.length?`<button class="btn" data-a="copyrx">Kopiuj listę braków</button>`:''}`},
  ustaw(){
-  const rows=S.meds.flatMap(m=>{const c=calc(m),r=[];
-   if(m.pk?.on&&c.koniec)r.push([m.nazwa,'Wykupić',addD(c.koniec,-m.pk.dni)]);
-   if(m.pw?.on)r.push([m.nazwa,'Umówić wizytę',m.pw.data||(c.koniec?addD(c.koniec,-m.pw.dni):null)]);
-   return r.filter(x=>x[2])}).sort((a,b)=>a[2]<b[2]?-1:1);
+  const rows=S.meds.flatMap(m=>przyp1(m).map(p=>[m.nazwa+(p.op?` · ${p.op} op. na recepcie`:''),p.co,p.date])).sort((a,b)=>a[2]<b[2]?-1:1);
   return `<h2>Przypomnienia</h2><p class="mut">Ustawiasz je przy każdym leku (Edytuj → Przypomnienia). Aplikacja pokazuje je na górze ekranu.${NOTIF?'':' Żeby telefon dzwonił, dodaj je do kalendarza.'}</p>
   ${rows.length?rows.map(r=>`<div class="dose"><div><b>${esc(r[1])}</b><div class="mut">${esc(r[0])}</div></div><span>${fmt(r[2])}</span></div>`).join(''):'<div class="empty">Brak ustawionych przypomnień.</div>'}
   ${rows.length?`<div class="row" style="margin-top:12px"><button class="btn p" data-a="ics" ${DL||!IN_ART?'':'hidden'} id="icsb">Dodaj do kalendarza telefonu</button></div>`:''}
@@ -218,22 +231,26 @@ const V={
   <div class="row"><button class="btn" data-a="bak">Kopiuj dane</button><button class="btn" data-a="imp">Wczytaj z kopii</button></div></details>
   <p class="note">Baza leków: Rejestr Produktów Leczniczych, stan na <span id="dbd">${DB?fmtY(DB.stan):'…'}</span>. Aplikacja nie zastępuje lekarza ani ulotki.</p>`}
 };
+// lista leków: nazwa, ilość i do kiedy starczy; reszta po dotknięciu
+const mOpen=new Set();
 function card(m){
-  const c=calc(m),per=dayUse(m),pk=num(m.op)||1;
+  const c=calc(m),per=dayUse(m),pk=num(m.op)||1,open=mOpen.has(m.id);
   const pct=Math.min(100,c.left/pk*100),cls=c.dni!=null&&c.dni<=7?'a':c.dni<=14?'w':'';
   const sch=SLOTS.map(([k])=>nf(num(m.plan[k]))).join('-');
   const fr=m.plan.tryb==='n'&&m.plan.co>1?` co ${m.plan.co} dni`:m.plan.tryb==='w'?` (${m.plan.dni.map(d=>DN[d]).join(', ')})`:'';
-  return `<div class="card"><h3>${esc(m.nazwa)}${m.rx?'<span class="pill rx">Rx</span>':''}${m.typ==='s'?'<span class="pill">suplement</span>':''}</h3>
-  <div class="mut">${esc([mc(m),m.op?`opak. ${m.op} ${m.jedn}`:''].filter(Boolean).join(' · '))}</div>
+  // moc przy nazwie tylko wtedy, gdy na liście jest drugi lek o tej samej nazwie
+  const dwa=mc(m)&&S.meds.some(x=>x!==m&&x.nazwa.toLowerCase()===m.nazwa.toLowerCase());
+  return `<div class="card"><button type="button" class="mh" data-a="mshow" data-id="${m.id}" aria-expanded="${open}"><span><b class="mn">${esc(m.nazwa)}${dwa?' '+esc(mc(m)):''}</b>
+  <span class="ms"><b>${nf(c.left)} ${esc(m.jedn)}</b>${c.koniec?c.dni>0?` · starczy do <b>${fmt(c.koniec)}</b>`:' · zapas się skończył':''}</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  ${open?`<div class="md"><div class="mut">${esc([mc(m),m.op?`opak. ${m.op} ${m.jedn}`:''].filter(Boolean).join(' · '))}${m.rx?'<span class="pill rx">Rx</span>':''}${m.typ==='s'?'<span class="pill">suplement</span>':''}</div>
   <div style="margin-top:8px"><b>${per?sch:'brak planu'}</b> ${per?esc(m.jedn)+fr:''}</div>
   <div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>
-  <div class="mut">Zostało ok. <b>${nf(c.left)} ${esc(m.jedn)}</b>${c.koniec?` · starczy do <b>${fmt(c.koniec)}</b> (${c.dni} dni)`:''}</div>
-  <div class="row" style="margin-top:10px"><button class="btn s" data-a="edit" data-id="${m.id}">Edytuj</button><button class="btn s" data-a="plus" data-id="${m.id}">+1 opakowanie</button><button class="btn s" data-a="setstan" data-id="${m.id}">Policzyłem</button></div></div>`}
+  <div class="row" style="margin-top:12px"><button class="btn s" data-a="edit" data-id="${m.id}">Edytuj</button><button class="btn s" data-a="plus" data-id="${m.id}">+1 opakowanie</button><button class="btn s" data-a="setstan" data-id="${m.id}">Popraw ilość</button></div></div>`:''}</div>`}
 
 const rTot=r=>r.poz.reduce((a,z)=>a+z.ile,0),rWyk=r=>r.poz.reduce((a,z)=>a+Math.min(z.wyk,z.ile),0),rLeft=r=>rTot(r)-rWyk(r);
-const rAct=r=>!r.do||diff(today(),r.do)>=0;
+const rAct=(r,d=today())=>!r.do||diff(d,r.do)>=0;
 // pozycje danego leku do wykupienia na aktywnych receptach, najpierw ta, która wcześniej wygasa
-const rsFor=mid=>S.recepty.filter(rAct).map(r=>{const z=r.poz.find(z=>z.med===mid);return z&&z.ile>z.wyk?{r,z,left:z.ile-z.wyk}:null}).filter(Boolean).sort((a,b)=>(a.r.do||'9')<(b.r.do||'9')?-1:1);
+const rsFor=(mid,d)=>S.recepty.filter(r=>rAct(r,d)).map(r=>{const z=r.poz.find(z=>z.med===mid);return z&&z.ile>z.wyk?{r,z,left:z.ile-z.wyk}:null}).filter(Boolean).sort((a,b)=>(a.r.do||'9')<(b.r.do||'9')?-1:1);
 let er=null,rxBack=null;const rOpen=new Set();
 const syncRx=()=>{er.nazwa=$('r_n').value.trim()||'Recepta';er.wyst=$('r_w').value;er.do=$('r_d').value;
   er.poz=er.poz.map(z=>{const i=document.querySelector(`[data-ri="${z.med}"]`),w=document.querySelector(`[data-rw="${z.med}"]`);return i?{med:z.med,ile:Math.round(num(i.value)),wyk:Math.round(num(w.value))}:z})};
@@ -264,10 +281,10 @@ function openRx(r,isNew){er=structuredClone(r);er._new=isNew;
 // ---------- formularz leku ----------
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const blank=()=>({id:uid(),typ:'l',nazwa:'',moc:'',jedn:'tabl.',op:'',stan:'',stanData:today(),kod:'',
-  plan:{r:'1',p:'0',w:'0',tryb:'d',co:2,dni:[1,2,3,4,5,6,0],start:today()},uwagi:'',rx:false,rxStan:'mam',pk:{on:true,dni:7},pw:{on:false,dni:14,data:''}});
+  plan:{r:'1',p:'0',w:'0',tryb:'d',co:2,dni:[],start:today()},uwagi:'',rx:false,rxStan:'mam',pk:{on:true,dni:7},pw:{on:false,dni:14,data:''}});
 let ed=null;
 function openForm(m,isNew){
-  ed=structuredClone(m);ed._new=isNew;
+  ed=structuredClone(m);ed._new=isNew;if(ed.plan.tryb!=='w')ed.plan.dni=[];
   const f=$('frm');
   f.innerHTML=`<div class="dl"><h2>${isNew?'Nowy lek':'Edytuj'}</h2>
   <div class="seg" role="group"><button type="button" data-t="l" aria-pressed="${ed.typ==='l'}">Lek</button><button type="button" data-t="s" aria-pressed="${ed.typ==='s'}">Suplement</button></div>
@@ -298,13 +315,14 @@ function trybUI(){
   x.innerHTML=t==='n'?`<div class="row" style="margin-top:8px"><span>co</span><input id="f_co" inputmode="numeric" style="width:70px" value="${ed.plan.co}"><span>dni, od</span><input type="date" id="f_start" style="width:170px" value="${ed.plan.start}"></div>`
    :t==='w'?`<div class="wd" style="margin-top:8px">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" value="${d}" ${ed.plan.dni.includes(d)?'checked':''}>${DN[d]}</label>`).join('')}</div>`:'';
 }
+const wdSel=()=>[...document.querySelectorAll('.wd input:checked')].map(i=>+i.value);
 function readForm(){
   const v=i=>$(i)?.value??'';
   Object.assign(ed,{nazwa:v('f_nazwa').trim(),moc:v('f_moc').trim(),jedn:v('f_jedn'),op:v('f_op'),uwagi:v('f_uwagi').trim(),rx:$('f_rx').checked});
   ed.stan=v('f_stan');ed.stanData=today();
   ed.plan.r=v('f_r');ed.plan.p=v('f_p');ed.plan.w=v('f_w');ed.plan.tryb=v('f_tryb');
   if(ed.plan.tryb==='n'){ed.plan.co=Math.max(1,Math.round(num(v('f_co')))||2);ed.plan.start=v('f_start')||today()}
-  if(ed.plan.tryb==='w'){const d=[...document.querySelectorAll('.wd input:checked')].map(i=>+i.value);ed.plan.dni=d.length?d:[1,2,3,4,5,6,0]}
+  if(ed.plan.tryb==='w')ed.plan.dni=wdSel();
   ed.pk={on:$('f_pk').checked,dni:Math.round(num(v('f_pkd')))||7};
   ed.pw={on:$('f_pw').checked,dni:Math.round(num(v('f_pwd')))||14,data:v('f_pwdata')};
 }
@@ -401,8 +419,7 @@ function scanMenu(){const f=$('frm');f.innerHTML=`<div class="dl"><h2>Skanuj pud
 // ---------- kalendarz (.ics) ----------
 // lista przypomnień z datami (do kalendarza i powiadomień)
 function events(){const E=[],ev=(id,date,title)=>E.push({id:id+'-'+date,date,title});
-  S.meds.forEach(m=>{const c=calc(m);if(m.pk?.on&&c.koniec)ev(m.id+'k',addD(c.koniec,-m.pk.dni),'Wykupić: '+m.nazwa);
-    if(m.pw?.on){const d=m.pw.data||(c.koniec&&addD(c.koniec,-m.pw.dni));if(d)ev(m.id+'w',d,'Umówić wizytę: '+m.nazwa)}});
+  S.meds.forEach(m=>przyp(m).forEach(p=>ev(m.id+p.k,p.date,`${p.co}: ${m.nazwa}${p.op?`, zostało ${p.op} op. na recepcie`:''}`)));
   S.recepty.forEach(r=>{const z=rLeft(r);if(z>0&&r.do&&rAct(r))ev(r.id+'d',addD(r.do,-7),`${r.nazwa}: zostało ${z} op. do wykupienia, ważna do ${fmt(r.do)}`)});
   return E}
 function ics(){
@@ -426,22 +443,29 @@ let DL=null;(async()=>{try{DL=await window.claude?.use?.('downloads')}catch{}ren
 
 // ---------- akcje ----------
 const find=id=>S.meds.find(m=>m.id===id);
-function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function toast(t){const e=$('toast');($('dlg').open?$('dlg'):document.body).append(e);e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch{showText(t)}}
 function showText(t){$('frm').innerHTML=`<div class="dl"><h2>Zaznacz i skopiuj</h2><textarea rows="10" readonly>${esc(t)}</textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Zamknij</button></div>`;$('dlg').showModal()}
+// małe okienko z jedną liczbą
+let askCb=null;
+function askNum(tytul,opis,val,cb){askCb=cb;$('frm').innerHTML=`<div class="dl"><h2>${esc(tytul)}</h2><label for="askn">${esc(opis)}</label><input id="askn" inputmode="decimal" autocomplete="off" value="${esc(val)}"></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="askok">Zapisz</button></div>`;$('dlg').showModal();$('askn').focus()}
+// dolicza opakowanie do zapasu; gdy nie wiadomo, ile w nim jest, najpierw pyta
+const zOpak=(m,cb)=>num(m.op)>0?cb():askNum(m.nazwa,`Ile jest w jednym opakowaniu? (${m.jedn})`,'',n=>{if(!n){toast('Wpisz liczbę większą od zera');return false}m.op=String(n);cb()});
+const dodajOpak=m=>{m.stan=String(calc(m).left+num(m.op));m.stanData=today();return `${nf(num(m.op))} ${m.jedn}`};
 const A={
  add:()=>openForm(blank(),true),scan:()=>live().catch(scanMenu),
  dprev:()=>{day=addD(day,-1);render()},dnext:()=>{day=addD(day,1);render()},dtoday:()=>{day=today();render()},
  edit:id=>{const m=find(id);openForm({...m,stan:String(Math.round(calc(m).left*100)/100)},false)},
  plus:id=>{const P=rsFor(id);if(P.length){$('frm').innerHTML=`<div class="dl"><h2>Skąd to opakowanie?</h2>${P.map(x=>`<button type="button" class="hit" data-a="rbuy" data-id="${x.r.id}|${id}"><b>${esc(x.r.nazwa)}</b><br><span class="mut">zostało ${x.left} op.${x.r.do?' · ważna do '+fmt(x.r.do):''}</span></button>`).join('')}<button type="button" class="hit" data-a="plus0" data-id="${id}"><b>Bez recepty</b><br><span class="mut">tylko dodaj do zapasu</span></button></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button></div>`;$('dlg').showModal();return}A.plus0(id)},
- plus0:id=>{if($('dlg').open)$('dlg').close();const m=find(id),c=calc(m);m.stan=String(c.left+(num(m.op)||0));m.stanData=today();persist();toast('Dodano opakowanie')},
- setstan:id=>{const m=find(id);A.edit(id);setTimeout(()=>{$('f_stan').focus();$('f_stan').select()},50)},
+ plus0:id=>{if($('dlg').open)$('dlg').close();const m=find(id);zOpak(m,()=>{const t=dodajOpak(m);persist();toast(`Dodano ${t} do zapasu`)})},
+ setstan:id=>{const m=find(id);askNum(m.nazwa,`Ile masz teraz w domu? (${m.jedn})`,String(Math.round(calc(m).left*100)/100),n=>{m.stan=String(n);m.stanData=today();persist();toast(`Zapisano: ${nf(n)} ${m.jedn}`)})},
+ mshow:id=>{mOpen.has(id)?mOpen.delete(id):mOpen.add(id);render();document.querySelector(`[data-a=mshow][data-id="${id}"]`)?.focus({preventScroll:true})},
  rxmam:id=>{find(id).rxStan='mam';persist()},rxbrak:id=>{find(id).rxStan='brak';persist()},
  rnew:()=>openRx({id:'r'+uid(),nazwa:'Recepta '+(S.recepty.length+1),wyst:today(),do:addD(today(),30),poz:[]},true),
  rshow:id=>{rOpen.has(id)?rOpen.delete(id):rOpen.add(id);render()},
  redit:id=>openRx(S.recepty.find(r=>r.id===id),false),
- rbuy:k=>{if($('dlg').open)$('dlg').close();const[rid,mid]=k.split('|'),r=S.recepty.find(r=>r.id===rid),z=r.poz.find(z=>z.med===mid),m=find(mid);z.wyk++;
-  if(m){const c=calc(m);m.stan=String(c.left+(num(m.op)||0));m.stanData=today();m.rxStan='mam'}persist();toast('Wykupione. Dodałem opakowanie do zapasu.')},
+ rbuy:k=>{if($('dlg').open)$('dlg').close();const[rid,mid]=k.split('|'),r=S.recepty.find(r=>r.id===rid),z=r.poz.find(z=>z.med===mid),m=find(mid);
+  zOpak(m,()=>{z.wyk++;const t=dodajOpak(m);m.rxStan='mam';persist();toast(`Wykupione. Dodano ${t} do zapasu`)})},
  copyrx:()=>{const l=S.meds.filter(m=>m.rx&&m.rxStan!=='mam');copy(l.length?'Do wykupienia:\n'+l.map(m=>`- ${m.nazwa} ${mc(m)}`.trim()).join('\n'):'Wszystkie leki z recepty są w domu.','Skopiowano listę')},
  bak:()=>copy(JSON.stringify({S,myCodes}),'Skopiowano dane'),
  imp:()=>{$('frm').innerHTML=`<div class="dl"><h2>Wczytaj z kopii</h2><p class="mut">Wklej skopiowane wcześniej dane. Zastąpią obecne.</p><textarea id="impt" rows="8"></textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="impok">Wczytaj</button></div>`;$('dlg').showModal()},
@@ -450,6 +474,8 @@ const A={
 };
 const F={
  cancel:()=>{$('dlg').close();next()},
+ askok:()=>{const i=$('askn'),v=i.value||i.dataset.z||'';if(!/^\s*\d+([.,]\d+)?\s*$/.test(v)){i.focus();toast('Wpisz liczbę');return}
+  if(askCb(num(v))!==false)$('dlg').close()},
  bok:()=>{const sel=new Set([...document.querySelectorAll('[data-bg]:checked')].map(i=>i.dataset.bg));
   B.filter(b=>b.known&&sel.has(b.g)).forEach(b=>{const m={...blank(),...b.d,kod:b.g,stanData:today(),plan:{...blank().plan,r:'0'}};if(rxBack){m.rx=true;m.rxStan='brak';rxBack.poz.push({med:m.id,ile:1,wyk:0})}S.meds.push(m)});
   pending=B.filter(b=>!b.known).map(b=>({...blank(),typ:'s',kod:b.g,rx:!!rxBack}));B=null;$('dlg').close();persist();toast('Dodano');next()},
@@ -462,6 +488,7 @@ const F={
  mc:()=>{const v=$('mc').value;$('dlg').close();onCode(v)},
  del:()=>{const b=document.querySelector('[data-f=del]');if(b.dataset.sure){S.meds=S.meds.filter(m=>m.id!==ed.id);S.recepty.forEach(r=>r.poz=r.poz.filter(z=>z.med!==ed.id));$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
  ok:()=>{readForm();if(!ed.nazwa){$('f_nazwa').focus();toast('Wpisz nazwę');return}
+  if(ed.plan.tryb==='w'&&!ed.plan.dni.length){document.querySelector('.wd').scrollIntoView({block:'center'});toast('Zaznacz dni tygodnia');return}
   const{_new,...m}=ed;const i=S.meds.findIndex(x=>x.id===m.id);if(i<0)S.meds.push(m);else S.meds[i]=m;
   if(m.kod&&!(DB?.idx.get(m.kod)))myCodes[m.kod]={typ:m.typ,nazwa:m.nazwa,moc:m.moc,jedn:m.jedn,op:m.op,rx:m.rx,plan:m.plan,uwagi:m.uwagi};save(CODES,myCodes);
   $('dlg').close();if(rxBack)m.rx=true;persist();toast('Zapisano');next(m)},
@@ -470,6 +497,10 @@ const F={
  rdel:()=>{const b=document.querySelector('[data-f=rdel]');if(b.dataset.sure){S.recepty=S.recepty.filter(r=>r.id!==er.id);$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
  impok:()=>{try{const d=JSON.parse($('impt').value);if(!Array.isArray(d.S?.meds))throw 0;S=d.S;S.recepty??=[];myCodes=d.myCodes||{};save(CODES,myCodes);$('dlg').close();persist();toast('Wczytano')}catch{toast('To nie wygląda na kopię z Appteki')}}
 };
+// komunikat pokazany w okienku ma być nad nim, a po jego zamknięciu zostać na ekranie
+$('dlg').addEventListener('close',()=>document.body.append($('toast')));
+// Enter w okienku z jednym polem = główny przycisk (bez tego okienko zamknęłoby się bez zapisu)
+$('frm').addEventListener('submit',e=>{e.preventDefault();$('frm').querySelector('.foot .btn.p')?.click()});
 document.addEventListener('click',e=>{
   const n=e.target.closest('nav button');if(n){rxBack=null;pending=[];view=n.dataset.v;day=today();history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
   const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](a.dataset.id);return}
@@ -479,7 +510,7 @@ document.addEventListener('click',e=>{
     $('f_nazwa').value=p.nazwa;$('f_moc').value=p.moc||'';if(p.op){$('f_op').value=p.op;if(!$('f_stan').value)$('f_stan').value=p.op}if(p.jedn)$('f_jedn').value=p.jedn;$('f_rx').checked=!!p.rx;$('hits').innerHTML=''}
 });
 document.addEventListener('change',e=>{if(e.target.id==='f_tryb'){readPlanKeep();trybUI()}});
-function readPlanKeep(){if($('f_co'))ed.plan.co=num($('f_co').value)||2}
+function readPlanKeep(){if($('f_co'))ed.plan.co=num($('f_co').value)||2;if(document.querySelector('.wd'))ed.plan.dni=wdSel()}
 document.addEventListener('input',e=>{if(e.target.id==='f_nazwa'&&ed?.typ!=='s'){getDB().then(()=>{const r=search(e.target.value.trim());$('hits').innerHTML=r.map(i=>`<button type="button" class="hit" data-hit="${i}"><b>${esc(DB.p[i][0])}</b> <span class="mut">${esc(DB.p[i][1])} · ${esc(DB.p[i][2])}</span></button>`).join('')})}});
 // pola liczbowe: po wejściu "0" znika, inna liczba zaznacza się w całości, więc wpisanie od razu ją zastępuje
 document.addEventListener('focusin',e=>{const i=e.target;if(i.tagName!=='INPUT'||!i.inputMode)return;if(num(i.value)===0){i.dataset.z=i.value;i.value=''}else{i.dataset.s=1;setTimeout(()=>{try{i.select()}catch{}},0)}});
