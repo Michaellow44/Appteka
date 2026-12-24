@@ -116,6 +116,8 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 <script>
 {
 // ---------- dane ----------
+// NA = aplikacja na Androida (Capacitor); w przeglądarce null
+const NA=window.Capacitor?.isNativePlatform?.()?Capacitor.Plugins.Przypomnienia:null;let zgoda='pytaj';
 const KEY='appteka.v1', CODES='appteka.kody.v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Nie udało się zapisać na tym urządzeniu')}};
@@ -223,10 +225,11 @@ const V={
   ${l.length?`<button class="btn" data-a="copyrx">Kopiuj listę braków</button>`:''}`},
  ustaw(){
   const rows=S.meds.flatMap(m=>przyp1(m).map(p=>[m.nazwa+(p.op?` · ${p.op} op. na recepcie`:''),p.co,p.date])).sort((a,b)=>a[2]<b[2]?-1:1);
-  return `<h2>Przypomnienia</h2><p class="mut">Ustawiasz je przy każdym leku (Edytuj → Przypomnienia). Aplikacja pokazuje je na górze ekranu.${NOTIF?'':' Żeby telefon dzwonił, dodaj je do kalendarza.'}</p>
+  return `<h2>Przypomnienia</h2><p class="mut">Ustawiasz je przy każdym leku (Edytuj → Przypomnienia). Aplikacja pokazuje je na górze ekranu.${NOTIF||NA?'':' Żeby telefon dzwonił, dodaj je do kalendarza.'}</p>
   ${rows.length?rows.map(r=>`<div class="dose"><div><b>${esc(r[1])}</b><div class="mut">${esc(r[0])}</div></div><span>${fmt(r[2])}</span></div>`).join(''):'<div class="empty">Brak ustawionych przypomnień.</div>'}
-  ${rows.length?`<div class="row" style="margin-top:12px"><button class="btn p" data-a="ics" ${DL||!IN_ART?'':'hidden'} id="icsb">Dodaj do kalendarza telefonu</button></div>`:''}
+  ${rows.length&&!NA?`<div class="row" style="margin-top:12px"><button class="btn p" data-a="ics" ${DL||!IN_ART?'':'hidden'} id="icsb">Dodaj do kalendarza telefonu</button></div>`:''}
   ${NOTIF?`<div class="card" style="margin-top:16px"><h3>Powiadomienia na telefonie</h3><p class="mut">${Notification.permission==='granted'?'Włączone. Telefon przypomni Ci w dniu przypomnienia.':'Telefon pokaże przypomnienie, nawet gdy apka jest zamknięta (zwykle raz lub dwa razy dziennie).'}</p>${Notification.permission==='granted'?'':'<button class="btn p" data-a="notif">Włącz powiadomienia</button>'}</div>`:''}
+  ${NA?`<div class="card" style="margin-top:16px"><h3>Powiadomienia na telefonie</h3><p class="mut">${zgoda==='tak'?'Włączone. W dniu przypomnienia, około 9:00, telefon pokaże powiadomienie. Apka może być zamknięta i nie potrzebuje internetu.':zgoda==='nie'?'Wyłączone w ustawieniach telefonu. Dotknij przycisku i włącz powiadomienia dla Appteki.':'Telefon przypomni Ci o wykupieniu leku i wizycie, nawet gdy apka jest zamknięta.'}</p>${zgoda==='tak'?'<button class="btn" data-a="proba">Wyślij próbne za minutę</button>':'<button class="btn p" data-a="notif">Włącz powiadomienia</button>'}</div>`:''}
   <details><summary>Kopia zapasowa danych</summary><p class="mut">Dane są tylko w tym telefonie. Skopiuj je raz na jakiś czas i trzymaj np. w notatce.</p>
   <div class="row"><button class="btn" data-a="bak">Kopiuj dane</button><button class="btn" data-a="imp">Wczytaj z kopii</button></div></details>
   <p class="note">Baza leków: Rejestr Produktów Leczniczych, stan na <span id="dbd">${DB?fmtY(DB.stan):'…'}</span>. Aplikacja nie zastępuje lekarza ani ulotki.</p>`}
@@ -329,7 +332,15 @@ function readForm(){
 
 // ---------- baza leków (rejestr) ----------
 let DB=null,dbP=null;
-const getDB=()=>dbP??=fetch('leki.json').then(r=>r.json()).then(d=>{const idx=new Map();d.o.forEach(o=>idx.set(o[0],o));DB={...d,idx};const e=$('dbd');if(e)e.textContent=fmtY(d.stan);return DB}).catch(()=>null);
+const setDB=d=>{const idx=new Map();d.o.forEach(o=>idx.set(o[0],o));DB={...d,idx};const e=$('dbd');if(e)e.textContent=fmtY(d.stan);return DB};
+const getDB=()=>dbP??=(NA?bazaNA():fetch('leki.json').then(r=>r.json())).then(setDB).catch(()=>null);
+// aplikacja na Androida: baza jest w środku, a raz w tygodniu pobiera się świeższa ze strony (użyta od następnego uruchomienia; bez internetu zostaje ostatnia)
+const BAZA='https://michaellow44.github.io/Appteka/leki.json',BAZA_KIEDY='appteka.baza';
+async function bazaNA(){
+  const c=await caches.open('appteka-baza'),m=await c.match(BAZA).catch(()=>null),d=await(m||await fetch('leki.json')).json();
+  if(!(diff(load(BAZA_KIEDY,'2000-01-01'),today())<7))fetch(BAZA,{cache:'no-cache'}).then(async r=>{if(!r.ok)return;const k=r.clone(),n=await r.json();
+    if(!n.p?.length||!n.o?.length)return;await c.put(BAZA,k);save(BAZA_KIEDY,today())}).catch(()=>{});
+  return d}
 const fromPack=o=>{const p=DB.p[o[1]],n=num(o[2])||1,u=o[3];
   // przykłady: "30 tabl." | "butelka 5 kaps." | "8 x sasz. 13,1 g" | "1 x op. 60 ml"
   const J=[[/tabl/,'tabl.'],[/kaps/,'kaps.'],[/sasz/,'saszetka'],[/ml/,'ml']];
@@ -428,16 +439,31 @@ function ics(){
   L.push('END:VCALENDAR');return L.join('\r\n');
 }
 // powiadomienia (tylko wersja instalowana): lista trafia do pamięci podręcznej, sprawdza ją też sw.js w tle
-const NOTIF=!window.claude&&'serviceWorker' in navigator&&'Notification' in window;
+const NOTIF=!NA&&!window.claude&&'serviceWorker' in navigator&&'Notification' in window;
 let SWR=null;
-async function syncAlerts(){if(!NOTIF)return;try{const c=await caches.open('appteka-dane');await c.put('alerty.json',new Response(JSON.stringify(events())));
+async function syncAlerts(){if(NA)return NA.ustaw({lista:events()}).catch(()=>{});if(!NOTIF)return;try{const c=await caches.open('appteka-dane');await c.put('alerty.json',new Response(JSON.stringify(events())));
   if(Notification.permission==='granted'&&SWR?.active)SWR.active.postMessage('sprawdz')}catch{}}
-async function enableNotif(){if(!NOTIF){toast('Powiadomienia działają w wersji zainstalowanej');return}
+async function enableNotif(){if(NA)return zgodaNA();if(!NOTIF){toast('Powiadomienia działają w wersji zainstalowanej');return}
   const p=await Notification.requestPermission();if(p!=='granted'){toast('Bez zgody nie mogę wysyłać powiadomień');return}
   try{const st=await navigator.permissions.query({name:'periodic-background-sync'});if(st.state==='granted')await SWR.periodicSync.register('appteka-alerty',{minInterval:12*3600e3})}catch{}
   await syncAlerts();toast('Powiadomienia włączone');render()}
 if(NOTIF)navigator.serviceWorker.register('sw.js').then(r=>navigator.serviceWorker.ready).then(r=>{SWR=r;syncAlerts()}).catch(()=>{});
 try{navigator.storage?.persist?.()}catch{}
+// aplikacja na Androida: przypomnienia ustawia telefon (aplikacja/android, Przypomnienia.java)
+async function zgodaNA(){
+  if(zgoda==='nie')return NA.ustawienia();
+  zgoda=(await NA.popros()).stan;await syncAlerts();render();
+  toast(zgoda==='tak'?'Powiadomienia włączone':'Bez zgody nie mogę wysyłać powiadomień')}
+// po dodaniu leku lub wczytaniu kopii prosimy o zgodę, jeśli telefon jeszcze o nią nie pytał
+const pytajNA=()=>{if(NA&&zgoda==='pytaj'&&events().length)zgodaNA()};
+if(NA){
+  const odswiez=async()=>{zgoda=(await NA.stan()).stan;await syncAlerts();if(!$('dlg').open)render()};
+  let dzien=today();odswiez();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(day===dzien)day=today();dzien=today();odswiez()});
+  $('cam').removeAttribute('capture'); // w aplikacji przycisk "Z galerii" ma otwierać zdjęcia, nie aparat
+  // przycisk Wstecz: zamyka skaner lub okienko, potem wraca do planu, na końcu chowa apkę
+  Capacitor.Plugins.App.addListener('backButton',()=>{const x=$('sx');if(x)x.click();else if($('dlg').open)F.cancel();else if(view!=='dzis')document.querySelector('nav [data-v=dzis]').click();else Capacitor.Plugins.App.minimizeApp()});
+}
 const IN_ART=!!window.claude;
 let DL=null;(async()=>{try{DL=await window.claude?.use?.('downloads')}catch{}render()})();
 
@@ -469,7 +495,7 @@ const A={
  copyrx:()=>{const l=S.meds.filter(m=>m.rx&&m.rxStan!=='mam');copy(l.length?'Do wykupienia:\n'+l.map(m=>`- ${m.nazwa} ${mc(m)}`.trim()).join('\n'):'Wszystkie leki z recepty są w domu.','Skopiowano listę')},
  bak:()=>copy(JSON.stringify({S,myCodes}),'Skopiowano dane'),
  imp:()=>{$('frm').innerHTML=`<div class="dl"><h2>Wczytaj z kopii</h2><p class="mut">Wklej skopiowane wcześniej dane. Zastąpią obecne.</p><textarea id="impt" rows="8"></textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="impok">Wczytaj</button></div>`;$('dlg').showModal()},
- notif:()=>enableNotif(),
+ notif:()=>enableNotif(),proba:()=>NA.proba().then(()=>toast('Zamknij apkę i poczekaj około minuty')),
  ics:async()=>{const blob=new Blob([ics()],{type:'text/calendar'});if(!DL){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='appteka-przypomnienia.ics';a.click();toast('Otwórz pobrany plik, by dodać do kalendarza');return}try{await DL.save({filename:'appteka-przypomnienia.ics',data:blob});toast('Otwórz plik, by dodać do kalendarza')}catch{toast('Nie udało się zapisać pliku')}}
 };
 const F={
@@ -491,11 +517,11 @@ const F={
   if(ed.plan.tryb==='w'&&!ed.plan.dni.length){document.querySelector('.wd').scrollIntoView({block:'center'});toast('Zaznacz dni tygodnia');return}
   const{_new,...m}=ed;const i=S.meds.findIndex(x=>x.id===m.id);if(i<0)S.meds.push(m);else S.meds[i]=m;
   if(m.kod&&!(DB?.idx.get(m.kod)))myCodes[m.kod]={typ:m.typ,nazwa:m.nazwa,moc:m.moc,jedn:m.jedn,op:m.op,rx:m.rx,plan:m.plan,uwagi:m.uwagi};save(CODES,myCodes);
-  $('dlg').close();if(rxBack)m.rx=true;persist();toast('Zapisano');next(m)},
+  $('dlg').close();if(rxBack)m.rx=true;persist();toast('Zapisano');next(m);if(!$('dlg').open)pytajNA()},
  rok:()=>{readRx();
   const{_new,_odrz,...r}=er;const i=S.recepty.findIndex(x=>x.id===r.id);if(i<0)S.recepty.push(r);else S.recepty[i]=r;$('dlg').close();persist();toast('Zapisano receptę')},
  rdel:()=>{const b=document.querySelector('[data-f=rdel]');if(b.dataset.sure){S.recepty=S.recepty.filter(r=>r.id!==er.id);$('dlg').close();persist()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}},
- impok:()=>{try{const d=JSON.parse($('impt').value);if(!Array.isArray(d.S?.meds))throw 0;S=d.S;S.recepty??=[];myCodes=d.myCodes||{};save(CODES,myCodes);$('dlg').close();persist();toast('Wczytano')}catch{toast('To nie wygląda na kopię z Appteki')}}
+ impok:()=>{try{const d=JSON.parse($('impt').value);if(!Array.isArray(d.S?.meds))throw 0;S=d.S;S.recepty??=[];myCodes=d.myCodes||{};save(CODES,myCodes);$('dlg').close();persist();toast('Wczytano');pytajNA()}catch{toast('To nie wygląda na kopię z Appteki')}}
 };
 // komunikat pokazany w okienku ma być nad nim, a po jego zamknięciu zostać na ekranie
 $('dlg').addEventListener('close',()=>document.body.append($('toast')));

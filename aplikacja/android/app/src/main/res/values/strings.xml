@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Appteka</string>
+    <string name="title_activity_main">Appteka</string>
+    <string name="package_name">io.github.michaellow44.appteka</string>
+    <string name="custom_url_scheme">io.github.michaellow44.appteka</string>
+</resources>
