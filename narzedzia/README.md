@@ -12,3 +12,6 @@ python3 narzedzia/ikony.py                    # ikony apki w ikony/
 # przy zmianie rysunku podbij WERSJA w ikony.py i nazwy plików w manifest.webmanifest, index.html, sw.js (inaczej Android trzyma starą ikonę)
 python3 narzedzia/logo_warianty_kapsulki.py   # 5 wariantów kapsułki + podgląd (logo-propozycje/)
 python3 narzedzia/logo_propozycje.py          # 3 pierwsze propozycje + podgląd (logo-propozycje/)
+
+Zrzuty do Google Play (5 szt., 1080x1920, przykładowe dane i podpisy są w skrypcie; wynik w sklep/zrzuty/):
+node narzedzia/zrzuty_google_play.js
