@@ -28,7 +28,7 @@ const plus=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().sli
 const zegar=(d,g)=>{const[y,m,dd]=d.split('-');sh(`date ${m}${dd}${g.replace(':','')}${y}.30`)};
 const budzik=()=>{const m=sh('dumpsys alarm').split('\n');return m.filter(l=>l.includes('BUDZIK')).length};
 const lek=(n,data)=>({id:'t'+n,typ:'l',nazwa:n,moc:'5 mg',jedn:'tabl.',op:'30',stan:'300',stanData:tel(),kod:'',plan:{r:'1',p:'0',w:'0',tryb:'d',co:2,dni:[],start:tel()},uwagi:'',rx:true,rxStan:'mam',pk:{on:false,dni:7},pw:{on:true,dni:14,data}});
-const wczytaj=async leki=>{const k=JSON.stringify({S:{meds:leki,recepty:[]},myCodes:{}});
+const wczytaj=async(leki,recepty=[])=>{const k=JSON.stringify({S:{meds:leki,recepty},myCodes:{}});
   await js(`document.querySelector('nav [data-v=ustaw]').click();document.querySelector('details').open=true;document.querySelector('[data-a=imp]').click();document.getElementById('impt').value=${JSON.stringify(k)};document.querySelector('[data-f=impok]').click()`);await spij(1500)};
 const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh(`am kill ${PKG}`);await spij(1000);
   try{sh(`kill -9 $(pidof ${PKG})`)}catch{} // system tak samo ubija apkę w tle, gdy brakuje pamięci
@@ -77,6 +77,16 @@ const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /s
   // start bez internetu, dane na miejscu; lek usunięty = powiadomienie znika
   await start();ok(await js('document.querySelector("#hsub").textContent.startsWith("4 na liście")'),'apka uruchamia się bez internetu, dane są');zrzut('7-bez-internetu');
   await wczytaj([lek('Delta',plus(D,4))]);ok(!widac('Gamma'),'załatwione przypomnienie znika z paska');
+  // lek z dwoma terminami "Wykupić": naraz na pasku tylko jedno powiadomienie
+  const ile=t=>powiad().split('NotificationRecord(').slice(1).filter(r=>r.includes('pkg='+PKG)&&new RegExp('android.text=\\S+ \\([^)]*'+t).test(r)).length;
+  const dwa=(n,stan)=>({...lek(n,''),stan:String(stan),pk:{on:true,dni:7},pw:{on:true,dni:14,data:''}}),rec=n=>({id:'r'+n,nazwa:'Recepta '+n,wyst:tel(),do:plus(tel(),60),poz:[{med:'t'+n,ile:1,wyk:0}]});
+  await wczytaj([dwa('Epsilon',3),dwa('Zeta',14)],[rec('Epsilon'),rec('Zeta')]);
+  console.log('Epsilon:',ile('Epsilon'),'Zeta:',ile('Zeta'));
+  ok(ile('Epsilon')===1,'oba terminy minęły: jedno powiadomienie');ok(ile('Zeta')===1,'pierwszy termin minął: jedno powiadomienie');
+  const dzis=tel();
+  await zamknij();zegar(plus(dzis,8),'15:00');await spij(8000);
+  console.log('Zeta po drugim terminie:',ile('Zeta'));ok(ile('Zeta')===1,'drugi termin zastępuje pierwszy zamiast się dokładać');
+  await start();
   sh('cmd uimode night yes');await spij(2500);await js(`document.querySelector('nav [data-v=leki]').click()`);await spij(500);zrzut('8-ciemny');
   console.log(bledy?`\nNie przeszło: ${bledy}`:'\nWszystko działa');process.exit(bledy?1:0);
 })().catch(e=>{console.error(e);try{zrzut('blad')}catch{}process.exit(1)});

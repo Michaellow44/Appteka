@@ -429,8 +429,10 @@ function scanMenu(){const f=$('frm');f.innerHTML=`<div class="dl"><h2>Skanuj pud
 
 // ---------- kalendarz (.ics) ----------
 // lista przypomnień z datami (do kalendarza i powiadomień)
-function events(){const E=[],ev=(id,date,title)=>E.push({id:id+'-'+date,date,title});
-  S.meds.forEach(m=>przyp(m).forEach(p=>ev(m.id+p.k,p.date,`${p.co}: ${m.nazwa}${p.op?`, zostało ${p.op} op. na recepcie`:''}`)));
+// Lek może mieć dwa terminy "Wykupić" (zamiast wizyty i przed końcem zapasu). Oba zostają, ale gdy minęły
+// albo wypadają tego samego dnia, liczy się tylko późniejszy. grupa: nowsze powiadomienie zastępuje starsze.
+function events(){const t=today(),E=[],ev=(id,date,title,grupa=id)=>E.push({id:id+'-'+date,date,title,grupa});
+  S.meds.forEach(m=>przyp(m).filter((p,i,l)=>!l.some((x,j)=>j>i&&x.co===p.co&&(x.date<=t||x.date===p.date))).forEach(p=>ev(m.id+p.k,p.date,`${p.co}: ${m.nazwa}${p.op?`, zostało ${p.op} op. na recepcie`:''}`,m.id+p.co)));
   S.recepty.forEach(r=>{const z=rLeft(r);if(z>0&&r.do&&rAct(r))ev(r.id+'d',addD(r.do,-7),`${r.nazwa}: zostało ${z} op. do wykupienia, ważna do ${fmt(r.do)}`)});
   return E}
 function ics(){

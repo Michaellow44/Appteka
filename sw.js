@@ -10,7 +10,7 @@ const dzis=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.ge
 async function sprawdz(){
   const c=await caches.open('appteka-dane'),a=await c.match('alerty.json');if(!a)return;
   const lista=await a.json(),pok=await c.match('pokazane.json'),P=new Set(pok?await pok.json():[]),t=dzis();
-  for(const e of lista)if(e.date<=t&&!P.has(e.id)){await self.registration.showNotification('Appteka',{body:e.title,tag:e.id,icon:'ikony/ikona-v2-192.png',badge:'ikony/ikona-v2-192.png'});P.add(e.id)}
+  for(const e of lista)if(e.date<=t&&!P.has(e.id)){await self.registration.showNotification('Appteka',{body:e.title,tag:e.grupa||e.id,icon:'ikony/ikona-v2-192.png',badge:'ikony/ikona-v2-192.png'});P.add(e.id)}
   await c.put('pokazane.json',new Response(JSON.stringify([...P])));
 }
 self.addEventListener('periodicsync',e=>{if(e.tag==='appteka-alerty')e.waitUntil(sprawdz())});
