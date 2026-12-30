@@ -1,7 +1,7 @@
 // Sprawdzian na emulatorze Androida: czy przypomnienie przychodzi przy zamkniętej apce, bez internetu i po restarcie telefonu.
-// Użycie: node aplikacja/test/emulator.js sciezka/do/app-debug.apk   (zrzuty ekranu trafiają do ./zrzuty)
+// Użycie: node aplikacja/test/emulator.js app-debug.apk nowsza-wersja.apk   (zrzuty ekranu trafiają do ./zrzuty)
 const {execFileSync}=require('child_process'),fs=require('fs');
-const PKG='io.github.michaellow44.appteka',apk=process.argv[2];
+const PKG='io.github.michaellow44.appteka',apk=process.argv[2],nowa=process.argv[3];
 const adb=(...a)=>execFileSync('adb',a,{encoding:'utf8',maxBuffer:64e6}),sh=c=>adb('shell',c);
 const spij=ms=>new Promise(r=>setTimeout(r,ms)),pad=n=>String(n).padStart(2,'0');
 fs.mkdirSync('zrzuty',{recursive:true});
@@ -70,6 +70,22 @@ const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /s
   zegar(plus(D,1),'08:59');await spij(8000);ok(!widac('Alfa'),'o 8:59 jeszcze nic');
   ok(await czekaj(()=>widac('Alfa'),240),'o 9:00 przychodzi przypomnienie: apka zamknięta, brak internetu');ok(!widac('Beta'),'tylko to, które przypada tego dnia');
   sh('cmd statusbar expand-notifications');await spij(2500);zrzut('6-powiadomienie');sh('cmd statusbar collapse');
+  // aktualizacja z apki: serwer na tym komputerze udaje stronę z nową wersją
+  sh('svc wifi enable');sh('svc data enable');await spij(6000);
+  const plik=fs.readFileSync(nowa),opis={kod:99,wersja:'9.9',opis:'Próba',sha256:require('crypto').createHash('sha256').update(plik).digest('hex')};
+  const srv=require('http').createServer((q,r)=>q.url==='/wersja.json'?r.end(JSON.stringify(opis)):q.url==='/Appteka.apk'?r.end(plik):(r.statusCode=404,r.end())).listen(8099);
+  const kod=()=>+sh(`dumpsys package ${PKG}`).match(/versionCode=(\d+)/)[1],gora=()=>sh('dumpsys activity activities | grep -i resumed');
+  const dotknij=async re=>{const m=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /sdcard/u.xml').match(new RegExp('text="('+re+')"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]'))},30);
+    if(m)sh(`input tap ${Math.round((+m[2]+ +m[4])/2)} ${Math.round((+m[3]+ +m[5])/2)}`);return m};
+  await start();ok(await czekaj(()=>js('!!document.querySelector("[data-a=aktual]")'),40),'apka pokazuje „Jest aktualizacja”');zrzut('9-aktualizacja');
+  const przed=kod();await js('document.querySelector("[data-a=aktual]").click()');
+  ok(await czekaj(()=>/ManageExternalSources|ManageAppExternalSources|settings/i.test(gora()),20),'pierwszy raz: telefon pyta o zgodę na instalowanie');
+  sh(`appops set ${PKG} REQUEST_INSTALL_PACKAGES allow`);sh('input keyevent BACK');
+  ok(await dotknij('Update|UPDATE|Install|Zaktualizuj'),'telefon pyta, czy zainstalować');
+  ok(await czekaj(()=>kod()===99,60),`aktualizacja zainstalowana (wersja ${przed} -> 99)`);
+  srv.closeAllConnections?.();srv.close();await start();ok(await js('document.querySelector("#hsub").textContent.startsWith("4 na liście")'),'po aktualizacji leki zostały');
+  ok(await js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan)')==='tak'&&budzik()>0,'po aktualizacji powiadomienia nadal włączone');
+  await zamknij();sh('svc wifi disable');sh('svc data disable');
   // restart telefonu, apki nikt nie otwiera
   adb('reboot');await spij(15000);adb('wait-for-device');await czekaj(()=>sh('getprop sys.boot_completed').trim()==='1',240,3000);await spij(20000);
   adb('root');await spij(3000);adb('wait-for-device');

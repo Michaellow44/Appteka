@@ -23,6 +23,7 @@ h1 img{flex:none;border-radius:8px}
 .sub{opacity:.8;margin:6px 0 0;font-size:15px}
 .alerts{margin-top:14px;display:grid;gap:8px}
 .al{background:#ffffff14;border-left:4px solid var(--acc);padding:8px 12px;border-radius:6px;font-size:15px}
+.al.akt{display:flex;justify-content:space-between;align-items:center;gap:12px;border-color:var(--ok)}.al .btn{flex:none}
 .al.w{border-color:#f0a030}
 main{padding:16px}
 h2{font-size:22px;margin:8px 0 12px}
@@ -117,7 +118,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 {
 // ---------- dane ----------
 // NA = aplikacja na Androida (Capacitor); w przeglądarce null
-const NA=window.Capacitor?.isNativePlatform?.()?Capacitor.Plugins.Przypomnienia:null;let zgoda='pytaj';
+const NA=window.Capacitor?.isNativePlatform?.()?Capacitor.Plugins.Przypomnienia:null;let zgoda='pytaj',akt=null,aktKiedy=0;
 const KEY='appteka.v1', CODES='appteka.kody.v1';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Nie udało się zapisać na tym urządzeniu')}};
@@ -182,7 +183,7 @@ function render(){
   if(!['dzis','leki','recepta','ustaw'].includes(view))view='dzis';
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
   const al=[...S.meds.flatMap(alertsFor),...S.recepty.flatMap(r=>{const z=rLeft(r),d=r.do?diff(today(),r.do):99;return z>0&&d>=0&&d<=7?[{t:'w',txt:`${r.nazwa}: zostało ${z} op. do wykupienia, ważna do ${fmt(r.do)}`}]:[]})];
-  $('alerts').innerHTML=al.map(a=>`<div class="al ${a.t}">${esc(a.txt)}</div>`).join('');
+  $('alerts').innerHTML=(akt?.jest?`<div class="al akt"><span>Jest aktualizacja ${esc(akt.wersja)}${akt.opis?`<br><small>${esc(akt.opis)}</small>`:''}</span><button class="btn p s" data-a="aktual">Zaktualizuj</button></div>`:'')+al.map(a=>`<div class="al ${a.t}">${esc(a.txt)}</div>`).join('');
   $('hsub').textContent=S.meds.length?`${S.meds.length} na liście · ${al.length?al.length+' do zrobienia':'wszystko w porządku'}`:'Twoje leki i suplementy';
   $('main').innerHTML=V[view]();
 }
@@ -232,7 +233,7 @@ const V={
   ${NA?`<div class="card" style="margin-top:16px"><h3>Powiadomienia na telefonie</h3><p class="mut">${zgoda==='tak'?'Włączone. W dniu przypomnienia, około 9:00, telefon pokaże powiadomienie. Apka może być zamknięta i nie potrzebuje internetu.':zgoda==='nie'?'Wyłączone w ustawieniach telefonu. Dotknij przycisku i włącz powiadomienia dla Appteki.':'Telefon przypomni Ci o wykupieniu leku i wizycie, nawet gdy apka jest zamknięta.'}</p>${zgoda==='tak'?'<button class="btn" data-a="proba">Wyślij próbne za minutę</button>':'<button class="btn p" data-a="notif">Włącz powiadomienia</button>'}</div>`:''}
   <details><summary>Kopia zapasowa danych</summary><p class="mut">Dane są tylko w tym telefonie. Skopiuj je raz na jakiś czas i trzymaj np. w notatce.</p>
   <div class="row"><button class="btn" data-a="bak">Kopiuj dane</button><button class="btn" data-a="imp">Wczytaj z kopii</button></div></details>
-  <p class="note">Baza leków: Rejestr Produktów Leczniczych, stan na <span id="dbd">${DB?fmtY(DB.stan):'…'}</span>. Aplikacja nie zastępuje lekarza ani ulotki.</p>`}
+  <p class="note">Baza leków: Rejestr Produktów Leczniczych, stan na <span id="dbd">${DB?fmtY(DB.stan):'…'}</span>. Aplikacja nie zastępuje lekarza ani ulotki.</p>${NA&&akt?`<div class="row"><span class="mut">Wersja ${esc(akt.moja)}</span><button class="btn s" data-a="aktspr">Sprawdź aktualizację</button></div>`:''}`}
 };
 // lista leków: nazwa, ilość i do kiedy starczy; reszta po dotknięciu
 const mOpen=new Set();
@@ -458,10 +459,15 @@ async function zgodaNA(){
   toast(zgoda==='tak'?'Powiadomienia włączone':'Bez zgody nie mogę wysyłać powiadomień')}
 // po dodaniu leku lub wczytaniu kopii prosimy o zgodę, jeśli telefon jeszcze o nią nie pytał
 const pytajNA=()=>{if(NA&&zgoda==='pytaj'&&events().length)zgodaNA()};
+// nowa wersja aplikacji: sprawdzana przy starcie i po powrocie do apki (najwyżej co 6 godzin), instalację potwierdza użytkownik
+async function sprawdzAkt(recznie){
+  try{const n=await Capacitor.Plugins.Aktualizacja.sprawdz();aktKiedy=Date.now();if(!n.blad||!akt)akt=n;if(!$('dlg').open)render();
+    if(recznie)toast(n.blad?'Nie mogę sprawdzić. Potrzebny internet.':n.jest?`Jest aktualizacja ${n.wersja}`:'Masz najnowszą wersję')}catch{}}
 if(NA){
   const odswiez=async()=>{zgoda=(await NA.stan()).stan;await syncAlerts();if(!$('dlg').open)render()};
   let dzien=today();odswiez();
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(day===dzien)day=today();dzien=today();odswiez()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(day===dzien)day=today();dzien=today();odswiez();if(Date.now()-aktKiedy>6*36e5)sprawdzAkt()});
+  sprawdzAkt();
   $('cam').removeAttribute('capture'); // w aplikacji przycisk "Z galerii" ma otwierać zdjęcia, nie aparat
   // przycisk Wstecz: zamyka skaner lub okienko, potem wraca do planu, na końcu chowa apkę
   Capacitor.Plugins.App.addListener('backButton',()=>{const x=$('sx');if(x)x.click();else if($('dlg').open)F.cancel();else if(view!=='dzis')document.querySelector('nav [data-v=dzis]').click();else Capacitor.Plugins.App.minimizeApp()});
@@ -497,6 +503,8 @@ const A={
  copyrx:()=>{const l=S.meds.filter(m=>m.rx&&m.rxStan!=='mam');copy(l.length?'Do wykupienia:\n'+l.map(m=>`- ${m.nazwa} ${mc(m)}`.trim()).join('\n'):'Wszystkie leki z recepty są w domu.','Skopiowano listę')},
  bak:()=>copy(JSON.stringify({S,myCodes}),'Skopiowano dane'),
  imp:()=>{$('frm').innerHTML=`<div class="dl"><h2>Wczytaj z kopii</h2><p class="mut">Wklej skopiowane wcześniej dane. Zastąpią obecne.</p><textarea id="impt" rows="8"></textarea></div><div class="foot"><button type="button" class="btn" data-f="cancel">Anuluj</button><button type="button" class="btn p" data-f="impok">Wczytaj</button></div>`;$('dlg').showModal()},
+ aktspr:()=>sprawdzAkt(true),
+ aktual:async()=>{toast('Pobieram aktualizację…');try{const r=await Capacitor.Plugins.Aktualizacja.zainstaluj();if(r.stan==='brakZgody')toast('Zezwól Apptece na instalowanie aplikacji i dotknij jeszcze raz')}catch{toast('Nie udało się pobrać. Sprawdź internet i spróbuj ponownie.')}},
  notif:()=>enableNotif(),proba:()=>NA.proba().then(()=>toast('Zamknij apkę i poczekaj około minuty')),
  ics:async()=>{const blob=new Blob([ics()],{type:'text/calendar'});if(!DL){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='appteka-przypomnienia.ics';a.click();toast('Otwórz pobrany plik, by dodać do kalendarza');return}try{await DL.save({filename:'appteka-przypomnienia.ics',data:blob});toast('Otwórz plik, by dodać do kalendarza')}catch{toast('Nie udało się zapisać pliku')}}
 };

@@ -1,7 +1,7 @@
 {
   "name": "appteka-android",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Appteka jako aplikacja na Androida (Capacitor). Kod apki: ../index.html",
   "scripts": {
     "www": "node ../narzedzia/przygotuj_www.js",
