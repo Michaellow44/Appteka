@@ -33,6 +33,9 @@ const wczytaj=async(leki,recepty=[])=>{const k=JSON.stringify({S:{meds:leki,rece
 const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh(`am kill ${PKG}`);await spij(1000);
   try{sh(`kill -9 $(pidof ${PKG})`)}catch{} // system tak samo ubija apkę w tle, gdy brakuje pamięci
   await spij(1000);return!(()=>{try{return sh(`pidof ${PKG}`).trim()}catch{return''}})()};
+// gdy otwarta jest klawiatura, pierwsze Wstecz chowa tylko ją (tak działa Android), dopiero drugie trafia do apki
+const klaw=()=>/mInputShown=true/.test(sh('dumpsys input_method'));
+const wstecz=async()=>{await spij(1000);if(klaw()){sh('input keyevent BACK');await czekaj(()=>!klaw(),10)}sh('input keyevent BACK');await spij(1500)};
 (async()=>{
   adb('root');await spij(3000);adb('wait-for-device');
   sh('settings put global auto_time 0');sh('settings put global stay_on_while_plugged_in 3');
@@ -53,11 +56,11 @@ const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /s
   sh(`pm grant ${PKG} android.permission.CAMERA`);
   await js(`document.querySelector('nav [data-v=leki]').click();document.querySelector('[data-a=scan]').click()`);
   ok(await czekaj(()=>js('document.querySelector(".scan video")?.videoWidth>0'),30),'skaner: obraz z aparatu i czytnik kodów działają');await spij(1500);zrzut('4-skaner');
-  sh('input keyevent BACK');await spij(1000);ok(await js('!document.querySelector(".scan")&&!document.hidden'),'Wstecz zamyka skaner');
+  await wstecz();ok(await js('!document.querySelector(".scan")&&!document.hidden'),'Wstecz zamyka skaner');
   // numer z pudełka -> nazwa z rejestru
   await js(`document.querySelector('[data-a=add]').click();const n=document.getElementById('f_nazwa');n.value='Bisocard';n.dispatchEvent(new Event('input',{bubbles:true}))`);
   ok(await czekaj(()=>js('document.querySelectorAll("#hits .hit").length>0'),20),'baza leków podpowiada nazwy');zrzut('5-formularz');
-  sh('input keyevent BACK');await spij(1000);ok(await js('!document.getElementById("dlg").open&&!document.hidden'),'Wstecz zamyka okienko');
+  await wstecz();ok(await js('!document.getElementById("dlg").open&&!document.hidden'),'Wstecz zamyka okienko');
   ok(await czekaj(()=>js('caches.open("appteka-baza").then(c=>c.match("https://michaellow44.github.io/Appteka/leki.json")).then(r=>!!r)'),60),'świeża baza leków pobiera się ze strony');
   // próbne powiadomienie
   await js('Capacitor.Plugins.Przypomnienia.proba()');ok(await zamknij(),'apka zamknięta');
