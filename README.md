@@ -7,3 +7,4 @@ Dane użytkownika są tylko w telefonie (localStorage). W repozytorium nie ma ż
 - Baza leków `leki.json`: publiczny Rejestr Produktów Leczniczych. Odświeżenie: patrz `narzedzia/README.md`.
 - Czytnik kodów: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) 2.2.4 (MIT), pliki w `lib/`.
 - Ikony: `python3 narzedzia/ikony.py`.
+- Aplikacja na Androida: folder `aplikacja/`.

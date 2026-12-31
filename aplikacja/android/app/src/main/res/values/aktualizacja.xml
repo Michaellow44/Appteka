@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- folder z wersja.json i Appteka.apk (aktualizacja/ w repozytorium, publikowany razem ze stroną) -->
+    <string name="aktualizacja_adres" translatable="false">https://michaellow44.github.io/Appteka/aktualizacja/</string>
+</resources>

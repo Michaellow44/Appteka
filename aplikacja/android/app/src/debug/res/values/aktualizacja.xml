@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- wersja próbna na emulatorze: komputer, na którym działa test (aplikacja/test/emulator.js) -->
+    <string name="aktualizacja_adres" translatable="false">http://10.0.2.2:8099/</string>
+</resources>
