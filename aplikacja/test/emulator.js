@@ -33,6 +33,9 @@ const wczytaj=async(leki,recepty=[])=>{const k=JSON.stringify({S:{meds:leki,rece
 const zamknij=async()=>{ws.close();sh('input keyevent HOME');await spij(2000);sh(`am kill ${PKG}`);await spij(1000);
   try{sh(`kill -9 $(pidof ${PKG})`)}catch{} // system tak samo ubija apkę w tle, gdy brakuje pamięci
   await spij(1000);return!(()=>{try{return sh(`pidof ${PKG}`).trim()}catch{return''}})()};
+// co widać na ekranie; komunikat „… isn't responding” o innym programie emulatora zasłania resztę, więc go zamykamy
+const ekran=()=>{sh('uiautomator dump /sdcard/u.xml');const x=sh('cat /sdcard/u.xml'),m=x.match(/aerr_(?:wait|close)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
+  if(m){console.log('zamykam:',x.match(/text="([^"]*responding)/)?.[1]);if(/Appteka/.test(x))ok(false,'Appteka przestała odpowiadać');sh(`input tap ${Math.round((+m[1]+ +m[3])/2)} ${Math.round((+m[2]+ +m[4])/2)}`);return''}return x};
 // gdy otwarta jest klawiatura, pierwsze Wstecz chowa tylko ją (tak działa Android), dopiero drugie trafia do apki
 const klaw=()=>/mInputShown=true/.test(sh('dumpsys input_method'));
 const wstecz=async()=>{await spij(1000);if(klaw()){sh('input keyevent BACK');await czekaj(()=>!klaw(),10)}sh('input keyevent BACK');await spij(1500)};
@@ -46,7 +49,7 @@ const wstecz=async()=>{await spij(1000);if(klaw()){sh('input keyevent BACK');awa
   const D=tel();
   await wczytaj([lek('Alfa',plus(D,1)),lek('Beta',plus(D,2)),lek('Gamma',plus(D,3)),lek('Delta',plus(D,4))]);zrzut('2-prosba-o-zgode');
   ok(/GrantPermissions|permissioncontroller/.test(sh('dumpsys activity activities | grep -i resumed')),'po wczytaniu kopii telefon pyta o zgodę');
-const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /sdcard/u.xml').match(/permission_allow_button"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/)},20);
+const b=await czekaj(()=>{return ekran().match(/permission_allow_button"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/)},20);
   if(b)sh(`input tap ${Math.round((+b[1]+ +b[3])/2)} ${Math.round((+b[2]+ +b[4])/2)}`);else console.log('nie widać przycisku zgody:',sh('cat /sdcard/u.xml').slice(0,3000));
   await czekaj(()=>js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan==="tak")'),15);  ok(await js('Capacitor.Plugins.Przypomnienia.stan().then(s=>s.stan)')==='tak','zgoda przyjęta');
   if(bledy){zrzut('blad');process.exit(1)} // bez zgody dalsze próby nie mają sensu
@@ -76,7 +79,7 @@ const b=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /s
   const plik=fs.readFileSync(nowa),opis={kod:99,wersja:'9.9',opis:'Próba',sha256:require('crypto').createHash('sha256').update(plik).digest('hex')};
   const srv=require('http').createServer((q,r)=>q.url==='/wersja.json'?r.end(JSON.stringify(opis)):q.url==='/Appteka.apk'?r.end(plik):(r.statusCode=404,r.end())).listen(8099);
   const kod=()=>+sh(`dumpsys package ${PKG}`).match(/versionCode=(\d+)/)[1],gora=()=>sh('dumpsys activity activities | grep -i resumed');
-  const dotknij=async re=>{const m=await czekaj(()=>{sh('uiautomator dump /sdcard/u.xml');return sh('cat /sdcard/u.xml').match(new RegExp('text="('+re+')"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]'))},30);
+  const dotknij=async re=>{const m=await czekaj(()=>{return ekran().match(new RegExp('text="('+re+')"[^>]*?bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]'))},30);
     if(m)sh(`input tap ${Math.round((+m[2]+ +m[4])/2)} ${Math.round((+m[3]+ +m[5])/2)}`);return m};
   await start();ok(await czekaj(()=>js('!!document.querySelector("[data-a=aktual]")'),40),'apka pokazuje „Jest aktualizacja”');zrzut('9-aktualizacja');
   const przed=kod();await js('document.querySelector("[data-a=aktual]").click()');
