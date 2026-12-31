@@ -38,6 +38,7 @@ const klaw=()=>/mInputShown=true/.test(sh('dumpsys input_method'));
 const wstecz=async()=>{await spij(1000);if(klaw()){sh('input keyevent BACK');await czekaj(()=>!klaw(),10)}sh('input keyevent BACK');await spij(1500)};
 (async()=>{
   adb('root');await spij(3000);adb('wait-for-device');
+  sh('settings put global hide_error_dialogs 1'); // np. „Pixel Launcher isn't responding” zasłaniało okno zgody
   sh('settings put global auto_time 0');sh('settings put global stay_on_while_plugged_in 3');
   adb('install','-r',apk);
   await start();await spij(3000);zrzut('1-start');
